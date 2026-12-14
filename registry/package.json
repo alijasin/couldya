@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     ".": "./generated/api/v1/catalog.json",
+    "./quality": "./generated/api/v1/quality.json",
     "./starter": "./examples/text-cleaner.couldya.json"
   },
   "dependencies": {

@@ -18,7 +18,7 @@ Found a problem? [Report it](https://github.com/alijasin/couldya/issues) with yo
 
 ## Build your own client
 
-Use the [public browser SDK](docs/protocol.md), [JSON catalog](https://alijasin.github.io/couldya/api/v1/catalog.json) and [package schema](https://alijasin.github.io/couldya/api/v1/package.schema.json). Try the [plain HTML example](https://alijasin.github.io/couldya/api/v1/example.html). No server processes utility inputs.
+Use the [public browser SDK](docs/protocol.md), [JSON catalog](https://alijasin.github.io/couldya/api/v1/catalog.json) and [package schema](https://alijasin.github.io/couldya/api/v1/package.schema.json). Inspect [build checks](docs/protocol.md#build-checks) or try the [plain HTML example](https://alijasin.github.io/couldya/api/v1/example.html). No server processes utility inputs.
 
 ## Run locally
 
@@ -59,13 +59,13 @@ Input files, pasted text and results stay in memory during use. The production b
 ## Verify and build
 
 ```sh
-npm run build
 npx playwright install chromium
+npm run build
 npm run test:e2e
 npm run preview
 ```
 
-Build runs unit tests, validates catalog packages, checks TypeScript and generates `dist/`. The end-to-end tests serve that build on loopback. Set `BROWSER_CHANNEL=msedge` to use an installed Edge browser instead of downloading Chromium.
+Build runs unit tests, validates packages, checks TypeScript, runs the public SDK against synthetic fixtures in an offline browser and generates `dist/`. The end-to-end tests serve that build on loopback. On Windows with Edge installed, set `$env:BROWSER_CHANNEL='msedge'` in PowerShell before building and testing to skip the Chromium download.
 
 Serve `dist/` over HTTPS or localhost. The publisher lives at `#/` and the shared converter at `#/catalog/image-converter`.
 

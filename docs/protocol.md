@@ -43,6 +43,27 @@ Use `{text: "…"}` for text and script recipes. For images pass `{file, format,
 
 Local publishing is optional. Pass `{storage: () => localStorage}` as the second argument to `createCatalog`. Use `listLocal()`, `publishLocal(tool)`, `publishLocal(replacement, previous)` or `removeLocal(previous)` on the returned catalog. A local manifest cannot replace a shared ID. Storage belongs to the calling browser origin. A fork on another origin can import an exported package.
 
+## Build checks
+
+[quality.json](https://alijasin.github.io/couldya/api/v1/quality.json) reports specific examples tested by the Couldya build. Fetch it alongside the catalog, or bundle the generated snapshot via `@couldya/registry/quality` for offline use.
+
+```js
+const checksResponse = await fetch("./quality.json");
+const evidence = checksResponse.ok ? await checksResponse.json() : null;
+const result = await catalog.quality(catalog.get("word-counter"), evidence);
+console.log(result?.checks ?? "No matching evidence");
+```
+
+Use the manifest from the catalog. A match includes the browser version, named checks, tool ID, version and three SHA-256 digests.
+
+- `manifestSha256` hashes UTF-8 bytes of `JSON.stringify(validateTool(tool))`, including the normalized script source and metadata. The SDK exports `manifestSha256(tool)` for inspection.
+- `runnerBuild` identifies the engine, protocol and SDK sources, lockfile and Vite configs in both builds.
+- `sdkSha256` identifies the exact SDK file used in the test. The lookup compares it to the catalog value. Clients independently verifying downloads can hash the uncompressed SDK file themselves.
+
+The method returns `null` for local-only tools, mismatched versions or hashes, missing or malformed evidence, duplicate result entries and unavailable Web Crypto. Keep this state distinct from a failed check. The hashes bind results to a build but do not authenticate the publisher. A passing example makes no claim about security, overall correctness, performance or results on other devices.
+
+`npm run build:api` resets the evidence file to `null`. The full build runs [maintainer fixtures](../registry/fixtures.mjs) through [the real SDK and its workers](../registry/quality.test.mjs). A failed assertion stops release. Only checked shared tools receive entries. No user files or execution histories are collected.
+
 ## Make a tool
 
 Save this as `line-sorter.couldya.json`, open Publisher, select the file and preview it. No build is required to try it locally.

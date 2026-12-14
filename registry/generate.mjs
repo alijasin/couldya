@@ -5,8 +5,12 @@ import {
   copyFileSync,
 } from "node:fs";
 import { packageSchema, parsePackage } from "@couldya/protocol";
+import { createHash } from "node:crypto";
 const root = new URL("./", import.meta.url);
 const api = new URL("./generated/api/v1/", root);
+const sdkSha256 = createHash("sha256")
+  .update(readFileSync(new URL("sdk.js", api)))
+  .digest("hex");
 const tools = readdirSync(root)
   .filter((name) => name.endsWith(".couldya.json"))
   .sort()
@@ -18,8 +22,10 @@ const tools = readdirSync(root)
   });
 writeFileSync(
   new URL("catalog.json", api),
-  JSON.stringify({ version: 1, tools }, null, 2) + "\n",
+  JSON.stringify({ version: 1, sdkSha256, tools }, null, 2) + "\n",
 );
+// Unchecked builds must never carry evidence over from an earlier run.
+writeFileSync(new URL("quality.json", api), "null\n");
 writeFileSync(
   new URL("package.schema.json", api),
   JSON.stringify(packageSchema(), null, 2) + "\n",

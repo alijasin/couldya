@@ -1,4 +1,24 @@
-import { parsePackage, validateTool, type Tool } from "@couldya/protocol";
+import {
+  parsePackage,
+  reportSchema,
+  validateTool,
+  type Tool,
+} from "@couldya/protocol";
+
+declare const __COULDYA_RUNNER_BUILD__: string;
+// Other bundlers can still use the SDK without claiming our runner identity.
+export const runnerBuild =
+  typeof __COULDYA_RUNNER_BUILD__ === "string"
+    ? __COULDYA_RUNNER_BUILD__
+    : null;
+
+export async function manifestSha256(tool: Tool) {
+  const bytes = new TextEncoder().encode(JSON.stringify(validateTool(tool)));
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(hash), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+}
 const prefix = "couldya:v1:";
 export function createCatalog(
   data: unknown,
@@ -14,6 +34,7 @@ export function createCatalog(
   )
     throw Error("Expected a v1 catalog.");
   const shared = new Map<string, Tool>();
+  const sdkSha256 = "sdkSha256" in data ? data.sdkSha256 : undefined;
   for (const entry of data.tools) {
     const tool = validateTool(entry);
     if (shared.has(tool.id)) throw Error("Duplicate utility ID: " + tool.id);
@@ -51,6 +72,38 @@ export function createCatalog(
     if (!found) throw Error("Unknown utility: " + id);
     return structuredClone(found);
   }
+  async function quality(tool: Tool, evidence: unknown) {
+    const original = shared.get(tool.id);
+    if (
+      !original ||
+      !globalThis.crypto?.subtle ||
+      JSON.stringify(original) !== JSON.stringify(tool)
+    )
+      return null;
+    const parsed = reportSchema.safeParse(evidence);
+    if (
+      !parsed.success ||
+      parsed.data.runnerBuild !== runnerBuild ||
+      parsed.data.sdkSha256 !== sdkSha256
+    )
+      return null;
+    const matches = parsed.data.results.filter(
+      (entry) => entry.id === original.id,
+    );
+    const result = matches[0];
+    if (
+      matches.length !== 1 ||
+      result.version !== original.version ||
+      result.manifestSha256 !== (await manifestSha256(original))
+    )
+      return null;
+    return {
+      ...result,
+      browser: parsed.data.browser,
+      runnerBuild,
+      sdkSha256: parsed.data.sdkSha256,
+    };
+  }
   function edit(tool: Tool, previous?: Tool) {
     if (shared.has(tool.id))
       throw Error("This ID belongs to a shared utility. Use another ID.");
@@ -72,6 +125,7 @@ export function createCatalog(
   return {
     list,
     get,
+    quality,
     isShared: (id: string) => shared.has(id),
     listLocal,
     publishLocal,

@@ -62,6 +62,29 @@ export const schema = z.strictObject({
   ]),
 });
 export type Tool = z.infer<typeof schema>;
+const digest = z.string().regex(/^[a-f0-9]{64}$/);
+export const reportSchema = z.strictObject({
+  version: z.literal(1),
+  runnerBuild: digest,
+  sdkSha256: digest,
+  browser: z.string().min(1).max(100),
+  results: z.array(
+    z.strictObject({
+      id: schema.shape.id,
+      version: schema.shape.version,
+      manifestSha256: digest,
+      checks: z
+        .array(
+          z.strictObject({
+            name: label(160),
+            passed: z.literal(true),
+          }),
+        )
+        .min(1),
+    }),
+  ),
+});
+export type QualityReport = z.infer<typeof reportSchema>;
 export type Format = z.infer<typeof format>;
 export type Input =
   { text: string } | { file: File; format?: Format; quality?: number };

@@ -23,9 +23,14 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 - [x] Publish machine-readable manifests and a schema alongside a standalone browser SDK.
 - [x] Include a second client that can discover and run a utility without React.
 
+## v0.5 — Evidence and scorecards
+
+- [x] Generate build checks for reviewed packages and expose them via `catalog.quality(tool, evidence)`. See [build checks](docs/protocol.md#build-checks).
+- [ ] Show versioned test results and distinguish platform checks from author claims.
+- [ ] Define a repeatable benchmark before displaying any speed comparisons.
+
 ## Next
 
 - [ ] Before third-party publishing, define publisher namespaces, immutable release identifiers and how clients approve changes to trusted code.
-- [ ] v0.5 — Show versioned test results and distinguish platform checks from author claims.
 - [ ] Before enabling connected utilities, label network reads, external processing and sensitive permissions separately. Require consent before handing over data.
 - [ ] v0.9 — Add offline cold starts and distinguish them from running a loaded page offline.

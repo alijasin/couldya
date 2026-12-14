@@ -9,6 +9,7 @@ export {
   type Tool,
   type Input,
   type Format,
+  type QualityReport,
 } from "@couldya/protocol";
 export { run } from "@couldya/engine";
-export { createCatalog } from "./catalog";
+export { createCatalog, runnerBuild, manifestSha256 } from "./catalog";

@@ -1,6 +1,8 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { runnerBuild } from "./registry/runner-build.ts";
 export default defineConfig({
+  define: { __COULDYA_RUNNER_BUILD__: runnerBuild() },
   root: "apps/web",
   server: { port: 4177 },
   publicDir: "../../registry/generated",
