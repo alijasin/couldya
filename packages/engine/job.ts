@@ -1,6 +1,5 @@
-import type { Job } from "./package.ts";
-export const maxImage = 20 * 1024 * 1024;
-export const maxText = 200000;
+import { maxText } from "@couldya/protocol/limits";
+import type { Job } from "@couldya/protocol";
 export function transform(
   text: string,
   ops: Extract<Job, { kind: "text" }>["steps"],

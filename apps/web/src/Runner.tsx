@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, Play, X, Copy } from "lucide-react";
-import { maxText } from "./job";
-import RunWorker from "./run.worker?worker&inline";
-import ScriptWorker from "./script.worker?worker&inline";
-import { type Job, type Tool, type Format } from "./package";
+import { maxText, run, type Input, type Tool, type Format } from "@couldya/sdk";
 import { FileZone, message, PrivacyBadge } from "./ui";
 function Result({ blob, name }: { blob: Blob; name: string }) {
   const [url, setUrl] = useState("");
@@ -39,46 +36,25 @@ export function Runner({ tool }: { tool: Tool }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
-  const cleanup = useRef(() => {});
-  useEffect(() => () => cleanup.current(), []);
+  const active = useRef<AbortController | null>(null);
+  useEffect(() => () => active.current?.abort(), []);
   function clear() {
     setResult(undefined);
     setError("");
     setCopied(false);
   }
-  function run(job: Job) {
+  async function execute(input: Input) {
     clear();
+    const controller = new AbortController();
+    active.current = controller;
+    setBusy(true);
     try {
-      const worker =
-        job.kind === "script" ? new ScriptWorker() : new RunWorker();
-      let done = false;
-      const finish = (msg = "") => {
-        if (done) return;
-        cleanup.current();
-        setBusy(false);
-        setError(msg);
-      };
-      const limit = setTimeout(
-        () => finish("Time limit reached. Try a smaller input."),
-        job.kind === "script" ? 5000 : 20000,
-      );
-      cleanup.current = () => {
-        done = true;
-        clearTimeout(limit);
-        worker.terminate();
-      };
-      worker.onmessage = ({ data }) => {
-        if (done) return;
-        finish(data.error);
-        setResult(data.result);
-      };
-      worker.onerror = () =>
-        finish("Unable to run the utility in this browser.");
-      worker.postMessage(job);
-      setBusy(true);
-    } catch (e) {
-      cleanup.current();
-      setError(message(e));
+      const output = await run(tool, input, { signal: controller.signal });
+      if (!controller.signal.aborted) setResult(output);
+    } catch (error) {
+      if (!controller.signal.aborted) setError(message(error));
+    } finally {
+      if (!controller.signal.aborted) setBusy(false);
     }
   }
   return (
@@ -159,9 +135,7 @@ export function Runner({ tool }: { tool: Tool }) {
             <button
               className="button primary"
               disabled={!file}
-              onClick={() =>
-                file && run({ kind: "image", file, quality, format })
-              }
+              onClick={() => file && execute({ file, quality, format })}
             >
               <Play size={16} />
               {busy ? "Working…" : "Convert image"}
@@ -186,7 +160,7 @@ export function Runner({ tool }: { tool: Tool }) {
             <button
               className="button primary"
               disabled={!text}
-              onClick={() => run({ ...r, text })}
+              onClick={() => execute({ text })}
             >
               <Play size={16} />
               {busy ? "Working…" : "Run utility"}

@@ -11,7 +11,7 @@ Our [founding principles](PHILOSOPHY.md) apply throughout. The [demo](https://al
 | 0.1 | Local publisher, recipe format, catalog, image converter and text cleaner | Public source and downloadable examples |
 | 0.2 | Public deployment, automated releases and mobile testing | Publish a live demo and a short walkthrough. Invite early testers with a real task. |
 | 0.3 | Isolated execution for independently authored utilities | Document the execution model, permissions and limits. |
-| 0.4 | Developer SDK, package specification and documentation | Publish a minimal example an outside developer or coding agent can reproduce. |
+| 0.4 | Protocol-first architecture, developer SDK and machine-readable specification | Publish a catalog and a reference client independent of React. |
 | 0.5 | Automated tests, benchmarks and quality scorecards | Show versioned results and known limitations on each utility page. |
 | 0.6 | Search, categories and permanent utility URLs | Give each task an indexable page with sample inputs, outputs and a direct way to try it. Publish a sitemap. |
 | 0.7 | Machine-readable discovery and local execution through MCP | Publish setup instructions and a searchable catalog with schemas, permissions and costs. Submit to relevant registries and test discovery from a fresh client. |

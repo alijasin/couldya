@@ -1,6 +1,10 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 export default defineConfig({
+  root: "apps/web",
+  server: { port: 4177 },
+  publicDir: "../../registry/generated",
+  build: { outDir: "../../dist", emptyOutDir: true },
   plugins: [
     react(),
     {

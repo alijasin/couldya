@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { BookOpen, X, CircleCheck } from "lucide-react";
-import { steps, type Tool } from "./package";
+import { steps, type Tool } from "@couldya/sdk";
 import { PackageLink } from "./ui";
 export function Guide({ examples }: { examples: Tool[] }) {
   const ref = useRef<HTMLDialogElement>(null);

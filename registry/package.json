@@ -1,0 +1,14 @@
+{
+  "name": "@couldya/registry",
+  "version": "0.4.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./generated/api/v1/catalog.json",
+    "./starter": "./examples/text-cleaner.couldya.json"
+  },
+  "dependencies": {
+    "@couldya/protocol": "0.4.0"
+  }
+}

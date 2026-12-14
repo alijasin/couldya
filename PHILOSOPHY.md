@@ -12,3 +12,4 @@ We want a public commons of executable knowledge. When someone solves a problem,
 8. **Bound operating expenses.** Set limits before opening services to public demand. Plan for abuse, bandwidth, storage and maintenance.
 9. **Preserve the public good.** Keep costs transparent and tips optional. Payment must never buy a better trust score.
 10. **Make every release useful on its own.** If development stopped tomorrow, the work should still help someone.
+11. **Protocol first.** Make every capability programmatically accessible. Our own interfaces use the same public APIs and specifications available to everyone else. Humans, agents and third-party applications are equally legitimate clients. No privileged first-party interfaces.

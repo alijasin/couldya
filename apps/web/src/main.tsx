@@ -10,19 +10,25 @@ import {
   ShieldCheck,
   Trash2,
 } from "lucide-react";
-import { maxPackage, parsePackage, type Tool } from "./package";
-import { readLocal, removeLocal, saveLocal, shared } from "./catalog";
+import {
+  createCatalog,
+  maxPackage,
+  parsePackage,
+  validateTool,
+  type Tool,
+} from "@couldya/sdk";
 import { Badge, Examples, FileZone, message, PackageLink } from "./ui";
 import { Runner } from "./Runner";
 import { Guide, Checks } from "./Guide";
 import logo from "../assets/icon.svg";
-import image from "../catalog/image-converter.couldya.json?raw";
-import text from "./examples/text-cleaner.couldya.json?raw";
+import registry from "@couldya/registry";
+import text from "@couldya/registry/starter";
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/space-grotesk";
 import "./style.css";
 
-const examples = [image, text].map(parsePackage);
+const store = createCatalog(registry, { storage: () => localStorage });
+const examples = [store.get("image-converter"), validateTool(text)];
 const repo = "https://github.com/alijasin/couldya";
 function App() {
   const [page, setPage] = useState(location.hash);
@@ -32,7 +38,7 @@ function App() {
 
   function refresh() {
     try {
-      setLocal(readLocal());
+      setLocal(store.listLocal());
     } catch {
       setError("Browser storage is disabled. Preview still works.");
     }
@@ -52,17 +58,14 @@ function App() {
       window.removeEventListener("storage", refresh);
     };
   }, []);
-  const all = [
-    ...shared,
-    ...local.filter((t) => !shared.some((s) => s.id === t.id)),
-  ];
+  const all = store.list(local);
   const catalog = page.startsWith("#/catalog");
   const current = all.find((t) => page === "#/catalog/" + t.id);
   const tool = catalog ? current : draft;
   const previous = draft && all.find((t) => t.id === draft.id);
   const identical =
     previous && JSON.stringify(previous) === JSON.stringify(draft);
-  const locked = previous && shared.includes(previous);
+  const locked = previous && store.isShared(previous.id);
   function preview(t: Tool) {
     setError("");
     setDraft(t);
@@ -80,14 +83,14 @@ function App() {
   function publish() {
     if (!draft) return;
     try {
-      if (!identical) saveLocal(draft, previous);
+      if (!identical) store.publishLocal(draft, previous);
       refresh();
       location.hash = "/catalog/" + draft.id;
     } catch (e) {
       setError(message(e));
     }
   }
-  const isShared = current && shared.includes(current);
+  const isShared = current && store.isShared(current.id);
   const title = tool
     ? current
       ? "Run utility"
@@ -240,7 +243,7 @@ function App() {
                         confirm("Remove " + tool.name + " from this browser?")
                       ) {
                         try {
-                          removeLocal(tool);
+                          store.removeLocal(tool);
                           refresh();
                           location.hash = "/catalog";
                         } catch (e) {
@@ -268,7 +271,7 @@ function App() {
                   <h2>{t.name}</h2>
                   <p>{t.description}</p>
                   <small>
-                    {shared.includes(t) ? "Shared" : "Local"} · v{t.version}
+                    {store.isShared(t.id) ? "Shared" : "Local"} · v{t.version}
                   </small>
                 </div>
                 <ArrowRight />

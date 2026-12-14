@@ -1,7 +1,7 @@
 import variant from "@jitl/quickjs-singlefile-browser-release-sync";
 import { newQuickJSWASMModuleFromVariant } from "quickjs-emscripten-core";
-import { maxText } from "./job";
-import type { Job } from "./package";
+import { maxText } from "@couldya/protocol/limits";
+import type { Job } from "@couldya/protocol";
 
 type ScriptJob = Extract<Job, { kind: "script" }>;
 

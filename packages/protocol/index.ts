@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { maxPackage } from "./limits.ts";
+export { maxPackage, maxText, maxImage } from "./limits.ts";
 export const steps = [
   "trim",
   "nonempty",
@@ -15,7 +17,7 @@ const label = (max: number) =>
     .min(1)
     .max(max)
     .regex(/^[^\p{Cc}\p{Cf}]+$/u, "Remove invisible control characters");
-const schema = z.strictObject({
+export const schema = z.strictObject({
   schema: z.literal(1),
   id: z
     .string()
@@ -32,7 +34,7 @@ const schema = z.strictObject({
       "Use a version like 1.0.0",
     ),
   description: label(160),
-  permissions: z.tuple([]),
+  permissions: z.array(z.never()).max(0),
   recipe: z.discriminatedUnion("kind", [
     z.strictObject({
       kind: z.literal("image"),
@@ -40,7 +42,8 @@ const schema = z.strictObject({
         .array(format)
         .min(1)
         .max(3)
-        .refine((a) => new Set(a).size === a.length, "Remove repeated formats"),
+        .refine((a) => new Set(a).size === a.length, "Remove repeated formats")
+        .meta({ uniqueItems: true }),
       quality: z.number().int().min(1).max(100),
     }),
     z.strictObject({
@@ -60,11 +63,20 @@ const schema = z.strictObject({
 });
 export type Tool = z.infer<typeof schema>;
 export type Format = z.infer<typeof format>;
+export type Input =
+  { text: string } | { file: File; format?: Format; quality?: number };
 export type Job =
   | { kind: "image"; file: File; format: Format; quality: number }
   | { kind: "script"; text: string; source: string }
   | { kind: "text"; text: string; steps: (typeof steps)[number][] };
-export const maxPackage = 16384;
+export function packageSchema() {
+  return z.toJSONSchema(schema, { io: "input" });
+}
+export function validateTool(data: unknown): Tool {
+  const raw = JSON.stringify(data);
+  if (typeof raw !== "string") throw Error("Expected a utility manifest.");
+  return parsePackage(raw);
+}
 export function parsePackage(raw: string): Tool {
   if (new TextEncoder().encode(raw).length > maxPackage)
     throw Error("Packages must be 16 KB or smaller.");

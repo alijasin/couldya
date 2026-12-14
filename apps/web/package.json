@@ -1,0 +1,16 @@
+{
+  "name": "@couldya/web",
+  "version": "0.4.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@couldya/sdk": "0.4.0",
+    "@couldya/registry": "0.4.0",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "lucide-react": "^1.91.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

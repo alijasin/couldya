@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Couldya SDK example</title>
+  <h1>Couldya SDK example</h1>
+  <p>Text utilities from the public catalog, running locally without React.</p>
+  <label
+    >Utility
+    <select id="tools"></select
+  ></label>
+  <p>
+    <label
+      >Input<br /><textarea id="input" rows="5">
+Hello from another frontend</textarea>
+    </label>
+  </p>
+  <button disabled>Run locally</button>
+  <pre role="status">Loading catalog…</pre>
+  <script type="module">
+    import { createCatalog, run } from "./sdk.js";
+    const picker = document.querySelector("select");
+    const output = document.querySelector("pre");
+    const button = document.querySelector("button");
+    try {
+      const response = await fetch("./catalog.json");
+      if (!response.ok) throw Error("Could not load catalog");
+      const catalog = createCatalog(await response.json());
+      for (const tool of catalog.list()) {
+        if (tool.recipe.kind !== "image")
+          picker.add(new Option(tool.name, tool.id));
+      }
+      if (!picker.length) throw Error("No text utilities available");
+      button.disabled = false;
+      output.textContent = "";
+      button.onclick = async () => {
+        button.disabled = true;
+        try {
+          output.textContent = await run(catalog.get(picker.value), {
+            text: document.querySelector("textarea").value,
+          });
+        } catch (error) {
+          output.textContent = error.message;
+        } finally {
+          button.disabled = false;
+        }
+      };
+    } catch (error) {
+      output.textContent = error.message;
+    }
+  </script>
+</html>

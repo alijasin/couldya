@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { parsePackage } from "../src/package.ts";
-import { transform } from "../src/job.ts";
+import { parsePackage } from "@couldya/protocol";
+import { transform } from "../packages/engine/job.ts";
 const base = parsePackage(
-  readFileSync("src/examples/text-cleaner.couldya.json", "utf8"),
+  readFileSync("registry/examples/text-cleaner.couldya.json", "utf8"),
 );
 test("strict packages reject extra privileges, unknown code, invalid inputs and oversized files", () => {
   for (const patch of [
@@ -35,7 +35,7 @@ test("text recipes compose in order", () => {
   );
 });
 test("catalog entries and examples have valid manifests with matching IDs", () => {
-  for (const folder of ["catalog", "src/examples"]) {
+  for (const folder of ["registry", "registry/examples"]) {
     for (const name of readdirSync(folder).filter((n) =>
       n.endsWith(".couldya.json"),
     )) {

@@ -10,7 +10,7 @@ import {
   ChevronDown,
   CodeXml,
 } from "lucide-react";
-import type { Tool } from "./package";
+import type { Tool } from "@couldya/sdk";
 import box from "./box.svg";
 export function PrivacyBadge({ image }: { image: boolean }) {
   return (

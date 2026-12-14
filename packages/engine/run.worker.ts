@@ -1,5 +1,6 @@
-import { maxImage, transform } from "./job";
-import type { Job } from "./package";
+import { transform } from "./job";
+import { maxImage } from "@couldya/protocol/limits";
+import type { Job } from "@couldya/protocol";
 async function run(job: Exclude<Job, { kind: "script" }>) {
   if (job.kind === "text") return transform(job.text, job.steps);
   const { file, quality, format } = job;

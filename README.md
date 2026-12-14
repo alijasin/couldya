@@ -1,4 +1,4 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+<img src="apps/web/assets/icon.svg" width="64" height="64" alt="">
 
 # Couldya
 
@@ -16,6 +16,10 @@ Once the page loads you can try this in airplane mode. Stay on the page until yo
 
 Found a problem? [Report it](https://github.com/alijasin/couldya/issues) with your device, browser and steps to reproduce. Leave private files out of public issues.
 
+## Build your own client
+
+Use the [public browser SDK](docs/protocol.md), [JSON catalog](https://alijasin.github.io/couldya/api/v1/catalog.json) and [package schema](https://alijasin.github.io/couldya/api/v1/package.schema.json). Try the [plain HTML example](https://alijasin.github.io/couldya/api/v1/example.html). No server processes utility inputs.
+
 ## Run locally
 
 Use Node.js 24 and npm.
@@ -31,16 +35,16 @@ npm run dev
 2. Drop the file into Publisher. Review the checks and try it with sample input.
 3. Choose **Publish locally**. The manifest stays in this browser profile on this origin. Clearing site data removes it. Download a copy to share or back it up.
 
-Only the maintainer can release shared utilities. Review the exported file, save it as `catalog/<id>.couldya.json`, then build and release the static site. Shared entries take priority over local IDs. The included [image converter](catalog/image-converter.couldya.json) follows this same format. Local publishing never writes to the repository.
+Only the maintainer can release shared utilities. Review the exported file, save it as `registry/<id>.couldya.json`, then build and release the static site. Shared entries take priority over local IDs. The included [image converter](registry/image-converter.couldya.json) follows this same format. Local publishing never writes to the repository.
 
 ## Package format
 
-Version 1 accepts UTF-8 JSON up to 16 KiB. See the [schema](src/package.ts) and [text example](src/examples/text-cleaner.couldya.json). The ID uses lowercase letters, digits and internal hyphens, beginning with a letter. Keep permissions empty.
+Version 1 accepts UTF-8 JSON up to 16 KiB. See the [schema](packages/protocol/index.ts) and [text example](registry/examples/text-cleaner.couldya.json). The ID uses lowercase letters, digits and internal hyphens, beginning with a letter. Keep permissions empty.
 
 - **Text** applies up to ten ordered operations to lines of text. Input is limited to 200,000 UTF-16 code units. Line endings become LF. Sorting follows JavaScript string order.
 - **Image** offers one or more output formats and a default quality. PNG, JPEG and WebP support depends on browser codecs. Use still images up to 20 MiB, 25 megapixels and 16,384 pixels per side. JPEG flattens transparency onto white. Animation and metadata may be lost.
 
-- **Script** accepts a synchronous JavaScript function body in `recipe.source` (up to 12,000 UTF-16 code units). Read `text` and return a string. Both input and output are limited to 200,000 UTF-16 code units. For example, try `{"kind":"script","source":"return text.split('').join(' ');"}` as a recipe. See the [word counter package](catalog/word-counter.couldya.json) or [run it](https://alijasin.github.io/couldya/#/catalog/word-counter).
+- **Script** accepts a synchronous JavaScript function body in `recipe.source` (up to 12,000 UTF-16 code units). Read `text` and return a string. Both input and output are limited to 200,000 UTF-16 code units. For example, try `{"kind":"script","source":"return text.split('').join(' ');"}` as a recipe. See the [word counter package](registry/word-counter.couldya.json) or [run it](https://alijasin.github.io/couldya/#/catalog/word-counter).
 
 ## Execution limits
 
