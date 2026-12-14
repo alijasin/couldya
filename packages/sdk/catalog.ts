@@ -1,4 +1,5 @@
 import {
+  discoveryEntry,
   parsePackage,
   reportSchema,
   validateTool,
@@ -19,6 +20,53 @@ export async function manifestSha256(tool: Tool) {
     byte.toString(16).padStart(2, "0"),
   ).join("");
 }
+
+// Compare the bounded shape derived from the validated tool. JSON object key
+// order is immaterial, but arrays (including encoder preference) are ordered.
+function matchesEntry(expected: unknown, actual: unknown): boolean {
+  if (expected === actual) return true;
+  if (
+    !expected ||
+    typeof expected !== "object" ||
+    !actual ||
+    typeof actual !== "object"
+  )
+    return false;
+  if (Array.isArray(expected)) {
+    return (
+      Array.isArray(actual) &&
+      actual.length === expected.length &&
+      expected.every((value, i) => matchesEntry(value, actual[i]))
+    );
+  }
+  return (
+    !Array.isArray(actual) &&
+    Object.keys(expected).length === Object.keys(actual).length &&
+    Object.entries(expected).every(
+      ([key, value]) =>
+        Object.hasOwn(actual, key) &&
+        matchesEntry(value, (actual as Record<string, unknown>)[key]),
+    )
+  );
+}
+
+/** Verify a supplied v1 manifest locally. No retrieval, storage or execution. */
+export async function verifyManifest(
+  entry: unknown,
+  raw: string,
+): Promise<Tool> {
+  if (typeof raw !== "string") throw Error("Expected manifest JSON text.");
+  const tool = parsePackage(raw);
+  if (!globalThis.crypto?.subtle)
+    throw Error("Manifest verification requires Web Crypto.");
+  // Keep the selection fixed while Web Crypto computes the digest.
+  const selected = structuredClone(entry);
+  const expected = discoveryEntry(tool, await manifestSha256(tool));
+  if (!matchesEntry(expected, selected))
+    throw Error("Manifest does not match the discovery entry.");
+  return tool;
+}
+
 const prefix = "couldya:v1:";
 export type CatalogSearch = {
   query?: string;

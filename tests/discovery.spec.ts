@@ -1,11 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createHash } from "node:crypto";
-import type { describeTool } from "@couldya/sdk";
-
-type Entry = ReturnType<typeof describeTool> & {
-  page: string;
-  manifestSha256: string;
-};
+import type { DiscoveryEntry } from "@couldya/sdk";
 
 test("discover three tasks from HTML before loading code, then run offline", async ({
   page,
@@ -45,7 +40,7 @@ test("discover three tasks from HTML before loading code, then run offline", asy
     network: false,
     feeRequired: false,
   });
-  const entries: Entry[] = index.tools;
+  const entries: DiscoveryEntry[] = index.tools;
   const select = (query: string, input: "text" | "image") => {
     const matches = entries.filter((entry) => {
       const metadata = (entry.name + " " + entry.description).toLowerCase();
@@ -73,6 +68,13 @@ test("discover three tasks from HTML before loading code, then run offline", asy
     const url = resolve(entry.page, indexURL);
     expect(url.href).toBe(new URL("tools/" + entry.id + "/", site).href);
     expect((await discover(url)).href).toBe(indexURL.href);
+    const manifest = await request.get(resolve(entry.manifest, indexURL).href);
+    expect(manifest.ok()).toBe(true);
+    expect(
+      createHash("sha256")
+        .update(await manifest.body())
+        .digest("hex"),
+    ).toBe(entry.manifestSha256);
   }
   expect((await discover(new URL(link("client")))).href).toBe(indexURL.href);
   const json = async (name: string) => (await request.get(link(name))).json();
@@ -118,9 +120,9 @@ test("discover three tasks from HTML before loading code, then run offline", asy
       })),
     ),
   );
-  expect(entries.map(({ page: _, ...metadata }) => metadata)).toEqual(
-    descriptions,
-  );
+  expect(
+    entries.map(({ page: _, manifest: _path, ...metadata }) => metadata),
+  ).toEqual(descriptions);
   const output = await client.evaluate(
     async ({ sdk, catalog }, { counter, compare, convert, evidence }) => {
       for (const entry of [counter, compare, convert]) {
@@ -153,4 +155,106 @@ test("discover three tasks from HTML before loading code, then run offline", asy
     groups: "Only in A (1)\noak\n\nOnly in B (1)\nelm\n\nIn both (1)\nash",
     image: ["image/webp", 240, 160],
   });
+});
+
+test("a fresh client fetches one manifest and verifies it offline before running", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const site = new URL(process.env.COULDYA_URL ?? "/", baseURL);
+  const indexURL = new URL("api/v1/discovery.json", site).href;
+  const sdkURL = new URL("api/v1/sdk.js", site).href;
+  const qualityURL = new URL("api/v1/quality.json", site).href;
+  const allowed = new Set([indexURL, sdkURL, qualityURL]);
+  const requests: string[] = [];
+  await page.route("**/*", (route) => {
+    const url = route.request().url();
+    if (url === site.href)
+      return route.fulfill({
+        contentType: "text/html",
+        body: "<!doctype html><title>Single manifest</title>",
+      });
+    requests.push(url);
+    return allowed.has(url) ? route.continue() : route.abort();
+  });
+  await page.goto(site.href);
+  const index = await page.evaluate(
+    async (url) => (await fetch(url)).json(),
+    indexURL,
+  );
+  const matches = (index.tools as DiscoveryEntry[]).filter(
+    (entry) =>
+      entry.input.type === "text" &&
+      entry.description.includes("reading time") &&
+      entry.permissions.length === 0,
+  );
+  expect(matches).toHaveLength(1);
+  const [entry] = matches;
+  const manifestURL = new URL(entry.manifest, indexURL).href;
+  expect(manifestURL).toBe(
+    new URL("manifests/" + entry.id + ".json", indexURL).href,
+  );
+  expect(new URL(index.links.sdk, indexURL).href).toBe(sdkURL);
+  expect(new URL(index.links.quality, indexURL).href).toBe(qualityURL);
+  allowed.add(manifestURL);
+  const client = await page.evaluateHandle(
+    async ({ sdkURL, manifestURL, qualityURL }) => {
+      const sdk: typeof import("@couldya/sdk") = await import(sdkURL);
+      const raw = await (await fetch(manifestURL)).text();
+      const evidence = await (await fetch(qualityURL)).json();
+      return { sdk, raw, evidence };
+    },
+    { sdkURL, manifestURL, qualityURL },
+  );
+  expect(requests).toEqual([indexURL, sdkURL, manifestURL, qualityURL]);
+  allowed.clear();
+  await context.setOffline(true);
+  const workers: string[] = [];
+  page.on("worker", (worker) => workers.push(worker.url()));
+  const verified = await client.evaluateHandle(
+    async ({ sdk, raw, evidence }, { entry, sdkSha256 }) => {
+      const tool = await sdk.verifyManifest(entry, raw);
+      const catalog = sdk.createCatalog({
+        version: 1,
+        sdkSha256,
+        tools: [tool],
+      });
+      const report = await catalog.quality(tool, evidence);
+      if (report?.manifestSha256 !== entry.manifestSha256)
+        throw Error("Missing matching evidence");
+      return { sdk, tool };
+    },
+    { entry, sdkSha256: index.sdkSha256 },
+  );
+  expect(workers).toHaveLength(0);
+  const output = await verified.evaluate(({ sdk, tool }) =>
+    sdk.run(tool, { text: "Five words in one sentence." }),
+  );
+  expect(output).toBe("5 words\nReading time: 1 min");
+  expect(requests).toHaveLength(4);
+});
+
+test("the bundled catalog opens and runs a utility without a tool-specific request", async ({
+  page,
+  baseURL,
+}) => {
+  const site = new URL(process.env.COULDYA_URL ?? "/", baseURL);
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (
+      ["api/", "tools/"].some((path) =>
+        request.url().startsWith(new URL(path, site).href),
+      )
+    )
+      requests.push(request.url());
+  });
+  await page.goto(site.href + "#/catalog");
+  await page.getByRole("link", { name: /Word counter/ }).click();
+  await page.getByLabel("Input text").fill("Three sample words");
+  await page.getByRole("button", { name: "Run utility" }).click();
+  await expect(page.getByLabel("Output")).toHaveValue(
+    "3 words\nReading time: 1 min",
+  );
+  expect(requests).toEqual([]);
 });

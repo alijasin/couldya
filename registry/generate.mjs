@@ -1,10 +1,11 @@
 import {
+  mkdirSync,
   readdirSync,
   readFileSync,
   writeFileSync,
   copyFileSync,
 } from "node:fs";
-import { describeTool, packageSchema, parsePackage } from "@couldya/protocol";
+import { discoveryEntry, packageSchema, parsePackage } from "@couldya/protocol";
 import { createHash } from "node:crypto";
 const root = new URL("./", import.meta.url);
 const api = new URL("./generated/api/v1/", root);
@@ -24,6 +25,16 @@ writeFileSync(
   new URL("catalog.json", api),
   JSON.stringify({ version: 1, sdkSha256, tools }, null, 2) + "\n",
 );
+mkdirSync(new URL("manifests/", api), { recursive: true });
+const entries = tools.map((tool) => {
+  const raw = JSON.stringify(tool);
+  const entry = discoveryEntry(
+    tool,
+    createHash("sha256").update(raw).digest("hex"),
+  );
+  writeFileSync(new URL(entry.manifest, api), raw);
+  return entry;
+});
 const discovery = {
   version: 1,
   execution: {
@@ -41,13 +52,7 @@ const discovery = {
     client: "./example.html",
   },
   sdkSha256,
-  tools: tools.map((tool) => ({
-    ...describeTool(tool),
-    page: "../../tools/" + tool.id + "/",
-    manifestSha256: createHash("sha256")
-      .update(JSON.stringify(tool))
-      .digest("hex"),
-  })),
+  tools: entries,
 };
 writeFileSync(new URL("discovery.json", api), JSON.stringify(discovery) + "\n");
 // Unchecked builds must never carry evidence over from an earlier run.

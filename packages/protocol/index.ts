@@ -108,6 +108,19 @@ export function describeTool(value: Tool) {
 }
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
+
+// Keep the generator and clients on the same v1 paths and metadata.
+export function discoveryEntry(tool: Tool, manifestSha256: string) {
+  const metadata = describeTool(tool);
+  return {
+    ...metadata,
+    page: "../../tools/" + metadata.id + "/",
+    manifest: "./manifests/" + metadata.id + ".json",
+    manifestSha256: digest.parse(manifestSha256),
+  };
+}
+export type DiscoveryEntry = ReturnType<typeof discoveryEntry>;
+
 export const reportSchema = z.strictObject({
   version: z.literal(1),
   runnerBuild: digest,

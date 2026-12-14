@@ -8,6 +8,7 @@ export {
   maxPackage,
   maxImage,
   type Tool,
+  type DiscoveryEntry,
   type Input,
   type Format,
   type QualityReport,
@@ -17,6 +18,7 @@ export {
   createCatalog,
   runnerBuild,
   manifestSha256,
+  verifyManifest,
   type CatalogSearch,
 } from "./catalog";
 

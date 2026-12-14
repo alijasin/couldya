@@ -38,6 +38,8 @@ Only the first list contains `pear`, only the second contains `plum`, and both c
 
 Start with the [discovery index](https://alijasin.github.io/couldya/api/v1/discovery.json) to select a shared utility by input, output and permissions before downloading code. See [discovery for agents](docs/protocol.md#discovery-for-agents) for a reproducible three-task check.
 
+Clients can [download and verify one manifest](docs/protocol.md#download-one-manifest). A tool-specific URL can reveal the choice to the host. The web catalog keeps selection local by bundling every shared utility.
+
 Use the [public browser SDK](docs/protocol.md), [JSON catalog](https://alijasin.github.io/couldya/api/v1/catalog.json) and [package schema](https://alijasin.github.io/couldya/api/v1/package.schema.json). Inspect [build checks](docs/protocol.md#build-checks) or try the [plain HTML example](https://alijasin.github.io/couldya/api/v1/example.html). No server processes utility inputs.
 
 ## Run locally

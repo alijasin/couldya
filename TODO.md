@@ -39,7 +39,7 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 ## v0.7 — Agent access
 
 - [x] Publish a compact discovery index and test three deterministic tasks from a fresh browser client, including offline execution.
-- [ ] Let clients fetch just the selected manifest and verify it against the discovery entry before execution.
+- [x] Let clients fetch just the selected manifest and verify it against the discovery entry before execution.
 - [ ] Test independent agent discovery on three concrete tasks. Compare setup, time and successful outputs against local alternatives.
 - [ ] Define a local MCP adapter that preserves explicit execution, worker limits and per-tool permissions.
 
