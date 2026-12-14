@@ -14,6 +14,8 @@ Couldya runs small utilities in your browser. Open **Catalog → Image converter
 
 Once the page loads you can try this in airplane mode. Stay on the page until you're done. Reloading requires a connection. Local packages stay in the browser where you added them.
 
+Tap the test count on a utility to see the examples Couldya checked, the browser used and the build fingerprints. **Test results unknown** means there is no matching evidence for that package and runner. The checks cover specific behaviors and do not certify safety.
+
 Found a problem? [Report it](https://github.com/alijasin/couldya/issues) with your device, browser and steps to reproduce. Leave private files out of public issues.
 
 ## Build your own client

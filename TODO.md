@@ -26,11 +26,16 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 ## v0.5 — Evidence and scorecards
 
 - [x] Generate build checks for reviewed packages and expose them via `catalog.quality(tool, evidence)`. See [build checks](docs/protocol.md#build-checks).
-- [ ] Show versioned test results and distinguish platform checks from author claims.
+- [x] Show offline, versioned test results from the public SDK on utility pages and previews. Treat missing or stale results as unknown.
 - [ ] Define a repeatable benchmark before displaying any speed comparisons.
 
 ## Next
 
+- [ ] Add a practical text utility with edge-case fixtures through the public package format, without special host logic.
+- [ ] Add SDK-first catalog search and filters with keyboard and touch support.
+- [ ] Generate stable public pages and a sitemap for shared packages only.
+- [ ] Test independent agent discovery on three concrete tasks. Compare setup, time and successful outputs against local alternatives.
+- [ ] Explore portable identity as a utility. Decide what a user can export between clients and how to keep identity optional.
 - [ ] Before third-party publishing, define publisher namespaces, immutable release identifiers and how clients approve changes to trusted code.
 - [ ] Before enabling connected utilities, label network reads, external processing and sensitive permissions separately. Require consent before handing over data.
 - [ ] v0.9 — Add offline cold starts and distinguish them from running a loaded page offline.

@@ -501,6 +501,44 @@ dialog p {
 .check svg {
   color: #378456;
 }
+.head .button.score-trigger {
+  min-height: 44px;
+}
+.score-trigger svg:first-child {
+  color: #335fa2;
+}
+.scorecard {
+  max-height: 90svh;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.scorecard ul {
+  padding: 0;
+  list-style: none;
+}
+.scorecard li {
+  display: flex;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.scorecard li svg {
+  color: #378456;
+  margin-top: 2px;
+}
+.scorecard summary {
+  padding-block: 12px;
+}
+.scorecard dl {
+  margin: 0;
+}
+.scorecard dd {
+  margin: 4px 0 12px;
+  font: 13px/1.5 monospace;
+  color: var(--muted);
+}
 hr,
 .intro {
   border: 0;

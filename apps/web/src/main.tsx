@@ -20,6 +20,7 @@ import {
 import { Badge, Examples, FileZone, message, PackageLink } from "./ui";
 import { Runner } from "./Runner";
 import { Guide, Checks } from "./Guide";
+import { Scorecard } from "./Scorecard";
 import logo from "../assets/icon.svg";
 import registry from "@couldya/registry";
 import text from "@couldya/registry/starter";
@@ -165,7 +166,9 @@ function App() {
                     : "Preview a package and add it to your local catalog."}
             </p>
           </div>
-          {current ? null : catalog ? (
+          {current ? (
+            <Scorecard catalog={store} tool={current} />
+          ) : catalog ? (
             <a className="button" href="#/">
               <PackagePlus size={18} />
               Add package
@@ -193,6 +196,7 @@ function App() {
             <aside>
               <section className="panel details">
                 <Checks tool={tool} />
+                {!current && <Scorecard catalog={store} tool={tool} />}
                 <hr />
                 {current ? (
                   <>
