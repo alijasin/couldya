@@ -6,9 +6,11 @@
 
 Couldya runs small utilities in your browser. Open **Catalog → Image converter** to convert a photo, or try **Publisher → Text cleaner → Publish locally** to add your first utility.
 
+Try [Compare lists](https://alijasin.github.io/couldya/tools/compare-lists/), [Word counter](https://alijasin.github.io/couldya/tools/word-counter/) or [Image converter](https://alijasin.github.io/couldya/tools/image-converter/) without using personal data. Choose **Try an example → Load example**, then run it. Each shared utility has a permanent page with sample input and expected output. You can read the example without JavaScript.
+
 ## Try it on your phone
 
-1. Open the [image converter](https://alijasin.github.io/couldya/#/catalog/image-converter) in your browser.
+1. Open the [image converter](https://alijasin.github.io/couldya/tools/image-converter/) in your browser.
 2. Tap **Choose image** for an existing JPEG, PNG or WebP under 20 MB and 25 megapixels. On touch devices **Take photo** requests camera capture. Your browser may still show a picker. Your camera and phone backups can save their own copies.
 3. Pick a different format, tap **Convert image**, then download the preview. Your original stays unchanged.
 
@@ -20,7 +22,7 @@ Found a problem? [Report it](https://github.com/alijasin/couldya/issues) with yo
 
 ## Compare two lists
 
-Open [Compare lists](https://alijasin.github.io/couldya/#/catalog/compare-lists), paste the following example and select **Run utility**.
+Open [Compare lists](https://alijasin.github.io/couldya/tools/compare-lists/), paste the following example and select **Run utility**.
 
 ```text
 pear
@@ -83,7 +85,7 @@ npm run preview
 
 Build runs unit tests, validates packages, checks TypeScript, runs the public SDK against synthetic fixtures in an offline browser and generates `dist/`. The end-to-end tests serve that build on loopback. On Windows with Edge installed, set `$env:BROWSER_CHANNEL='msedge'` in PowerShell before building and testing to skip the Chromium download.
 
-Serve `dist/` over HTTPS or localhost. The publisher lives at `#/` and the shared converter at `#/catalog/image-converter`.
+Serve `dist/` over HTTPS or localhost. The production build generates `tools/<id>/` and [sitemap.xml](https://alijasin.github.io/couldya/sitemap.xml) from shared manifests and [synthetic examples](registry/examples.json). Add an example and [checks](registry/fixtures.mjs) when releasing a new shared utility. The publisher lives at `#/` and existing `#/catalog/<id>` links still work.
 
 Pushes to `master` trigger the [Pages workflow](.github/workflows/pages.yml). Only the built `dist/` directory is deployed after unit tests, type checking and browser tests pass.
 

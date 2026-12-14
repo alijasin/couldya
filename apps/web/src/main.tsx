@@ -33,8 +33,19 @@ import "./style.css";
 const store = createCatalog(registry, { storage: () => localStorage });
 const examples = [store.get("image-converter"), validateTool(text)];
 const repo = "https://github.com/alijasin/couldya";
+const root = document.getElementById("root")!;
+const landing = root.dataset.sharedId;
+const home = new URL(landing ? "../../" : "./", location.href);
+
+function route() {
+  if (location.hash.startsWith("#/")) return location.hash;
+  return landing && location.pathname !== home.pathname
+    ? "#/catalog/" + landing
+    : "#/";
+}
+
 function App() {
-  const [page, setPage] = useState(location.hash);
+  const [page, setPage] = useState(route);
   const [draft, setDraft] = useState<Tool>();
   const [error, setError] = useState("");
   const [local, setLocal] = useState<Tool[]>([]);
@@ -49,15 +60,28 @@ function App() {
   }
   useEffect(() => {
     refresh();
+    let lastUrl = location.href;
     const change = () => {
-      setPage(location.hash);
+      if (lastUrl === location.href) return;
+      // Leave a permanent page via the usual hash routes without a reload.
+      if (
+        landing &&
+        location.hash.startsWith("#/") &&
+        location.pathname !== home.pathname
+      )
+        history.replaceState(null, "", new URL(location.hash, home));
+      lastUrl = location.href;
+      setPage(route());
       setDraft(undefined);
       setError("");
       window.scrollTo(0, 0);
     };
+    // History traversal between different paths may skip hashchange.
+    window.addEventListener("popstate", change);
     window.addEventListener("hashchange", change);
     window.addEventListener("storage", refresh);
     return () => {
+      window.removeEventListener("popstate", change);
       window.removeEventListener("hashchange", change);
       window.removeEventListener("storage", refresh);
     };
@@ -198,7 +222,11 @@ function App() {
                   </div>
                 </div>
               )}
-              <Runner key={JSON.stringify(tool)} tool={tool} />
+              <Runner
+                key={JSON.stringify(tool)}
+                tool={tool}
+                shared={!!isShared}
+              />
             </section>
             <aside>
               <section className="panel details">
@@ -283,7 +311,28 @@ function App() {
               />
             )}
             {results.map((t) => (
-              <a className="panel item" key={t.id} href={"#/catalog/" + t.id}>
+              <a
+                className="panel item"
+                key={t.id}
+                href={
+                  import.meta.env.PROD && store.isShared(t.id)
+                    ? new URL("tools/" + t.id + "/", home).href
+                    : "#/catalog/" + t.id
+                }
+                onClick={(event) => {
+                  // Keep ordinary taps offline. Copy and open-in-new-tab use the public URL.
+                  if (
+                    event.button ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  )
+                    return;
+                  event.preventDefault();
+                  location.hash = "/catalog/" + t.id;
+                }}
+              >
                 <Badge tool={t} />
                 <div>
                   <h2>{t.name}</h2>
@@ -354,4 +403,4 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(root).render(<App />);

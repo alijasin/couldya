@@ -10,6 +10,7 @@ Open the [plain HTML client](https://alijasin.github.io/couldya/api/v1/example.h
 - [catalog.json](https://alijasin.github.io/couldya/api/v1/catalog.json) contains the v1 envelope and all shared tool manifests, including script source.
 - [package.schema.json](https://alijasin.github.io/couldya/api/v1/package.schema.json) describes the manifest structure for editors and agents.
 - [example.html](https://alijasin.github.io/couldya/api/v1/example.html) is optional.
+- [examples.json](https://alijasin.github.io/couldya/api/v1/examples.json) provides synthetic inputs and expected results by shared utility ID. The [sitemap](https://alijasin.github.io/couldya/sitemap.xml) lists the corresponding public pages at `tools/<id>/`.
 
 For reproducible execution, keep a reviewed copy of the SDK and catalog together. The public v1 URLs track the current release. Treat an SDK as trusted application code and utility packages as untrusted input.
 
@@ -40,11 +41,14 @@ Once the module and catalog are loaded, execution works offline. A client fetchi
 | `createCatalog({version: 1, tools}, options?)` | Validate all manifests and reject duplicate shared IDs. Read-only unless given a storage provider. |
 | `catalog.list()`, `catalog.get(id)`, `catalog.isShared(id)` | Discover utilities, retrieve a manifest or check its origin. Unknown lookups throw. |
 | `catalog.search({query, input})` | Return matching manifests in catalog order. Both fields are optional. Use `"text"` for text and script recipes or `"image"` for image recipes. |
+| `sampleImage()` | Create the example PNG locally. Returns a promise for a transparent 240 × 160 File with an orange circle. |
 | `run(tool, input, {signal}?)` | Return a promise for a string or Blob. Reject on invalid input, execution error, cancellation or timeout. Each call creates and terminates its own worker. |
 
 Use `{text: "…"}` for text and script recipes. For images pass `{file, format, quality}` with a browser File. Omitted format and quality default to the first declared format and package quality. See [limits and script behavior](../README.md#execution-limits).
 
 Search runs locally. Each whitespace-separated term must appear as a case-insensitive substring in the name, ID or description. Terms may match different fields. Empty queries match all utilities of the requested input type. Search ignores recipe source and leaves `list()` and `get(id)` unchanged.
+
+To reproduce a public example, use `{text: example.text}` for a text input or `{file: await sampleImage(), format: example.format}` for an image. Import `sampleImage` from the same SDK. The `expected` field contains the exact text result or a description of the image result. Loading a sample never runs a package.
 
 Local publishing is optional. Pass `{storage: () => localStorage}` as the second argument to `createCatalog`. Use `listLocal()`, `publishLocal(tool)`, `publishLocal(replacement, previous)` or `removeLocal(previous)` on the returned catalog. A local manifest cannot replace a shared ID. Storage belongs to the calling browser origin. A fork on another origin can import an exported package.
 

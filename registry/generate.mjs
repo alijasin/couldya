@@ -34,3 +34,4 @@ copyFileSync(
   new URL("../docs/example.html", root),
   new URL("example.html", api),
 );
+copyFileSync(new URL("examples.json", root), new URL("examples.json", api));

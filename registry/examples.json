@@ -1,0 +1,15 @@
+{
+  "compare-lists": {
+    "text": "pear\napple\n\napple\nplum",
+    "expected": "Only in A (1)\npear\n\nOnly in B (1)\nplum\n\nIn both (1)\napple"
+  },
+  "word-counter": {
+    "text": "The last train leaves at midnight.",
+    "expected": "6 words\nReading time: 1 min"
+  },
+  "image-converter": {
+    "format": "jpeg",
+    "input": "A transparent PNG with an orange circle",
+    "expected": "A JPEG of the same size with a white background"
+  }
+}

@@ -33,8 +33,8 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 ## v0.6 — Discovery
 
 - [x] Add SDK-first catalog search and filters with keyboard and touch support.
-- [ ] Generate stable public pages and a sitemap for shared packages only.
-- [ ] Check that shared pages feature runnable examples and preserve existing catalog links.
+- [x] Generate stable public pages and a sitemap for shared packages only.
+- [x] Check that shared pages feature runnable examples and preserve existing catalog links.
 
 ## Next
 

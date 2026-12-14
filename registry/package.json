@@ -7,6 +7,7 @@
   "exports": {
     ".": "./generated/api/v1/catalog.json",
     "./quality": "./generated/api/v1/quality.json",
+    "./examples": "./examples.json",
     "./starter": "./examples/text-cleaner.couldya.json"
   },
   "dependencies": {

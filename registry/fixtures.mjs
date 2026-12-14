@@ -1,6 +1,9 @@
 // Maintainer-owned cases. Only synthetic data may appear in these fixtures.
+import examples from "./examples.json" with { type: "json" };
+
 export const fixtures = {
   "compare-lists": [
+    { name: "Public fruit list example", ...examples["compare-lists"] },
     {
       name: "Drops duplicates and keeps first occurrences in each group",
       text: "z\nc\nz\nb\na\nc\n\nb\ny\nc\nx\ny",
@@ -38,6 +41,7 @@ export const fixtures = {
     },
   ],
   "word-counter": [
+    { name: "Public six-word example", ...examples["word-counter"] },
     {
       name: "Whitespace only",
       text: " \n\t  ",

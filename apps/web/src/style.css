@@ -327,6 +327,17 @@ summary {
   max-height: 240px;
   overflow: auto;
 }
+.sample {
+  min-width: 0;
+  font-size: 14px;
+}
+.sample summary {
+  padding-block: 12px;
+  border-block: 1px solid var(--border);
+}
+.sample pre {
+  margin: 6px 0 16px;
+}
 .pick {
   position: absolute;
   width: 1px;

@@ -1,7 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, Play, X, Copy } from "lucide-react";
-import { maxText, run, type Input, type Tool, type Format } from "@couldya/sdk";
+import {
+  maxText,
+  run,
+  sampleImage,
+  type Input,
+  type Tool,
+  type Format,
+} from "@couldya/sdk";
 import { FileZone, message, PrivacyBadge } from "./ui";
+import examples from "@couldya/registry/examples";
+
 function Result({ blob, name }: { blob: Blob; name: string }) {
   const [url, setUrl] = useState("");
   useEffect(() => {
@@ -24,8 +33,12 @@ function Result({ blob, name }: { blob: Blob; name: string }) {
     </div>
   );
 }
-export function Runner({ tool }: { tool: Tool }) {
+export function Runner({ tool, shared }: { tool: Tool; shared: boolean }) {
   const r = tool.recipe;
+  const example =
+    shared && Object.hasOwn(examples, tool.id)
+      ? examples[tool.id as keyof typeof examples]
+      : undefined;
   const [file, setFile] = useState<File>();
   const [format, setFormat] = useState<Format>(
     r.kind === "image" ? r.formats[0] : "png",
@@ -71,6 +84,44 @@ export function Runner({ tool }: { tool: Tool }) {
         </details>
       )}
       <fieldset disabled={busy} onChange={clear}>
+        {example && (
+          <details className="sample">
+            <summary>Try an example</summary>
+            <p>Input</p>
+            <pre>{"text" in example ? example.text : example.input}</pre>
+            <p>Expected output</p>
+            <pre>{example.expected}</pre>
+            {!file && !text && (
+              <button
+                className="button"
+                onClick={async (event) => {
+                  const details = event.currentTarget.closest("details");
+                  clear();
+                  if ("text" in example) {
+                    setText(example.text);
+                  } else {
+                    setBusy(true);
+                    try {
+                      setFile(await sampleImage());
+                      setFormat(example.format as Format);
+                    } catch {
+                      setError("Could not create the sample image.");
+                      return;
+                    } finally {
+                      setBusy(false);
+                    }
+                  }
+                  if (details) {
+                    details.open = false;
+                    details.querySelector("summary")?.focus();
+                  }
+                }}
+              >
+                Load example
+              </button>
+            )}
+          </details>
+        )}
         {r.kind === "image" ? (
           <>
             {file ? (
