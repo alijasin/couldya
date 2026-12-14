@@ -9,7 +9,7 @@ export default defineConfig({
     channel: process.env.BROWSER_CHANNEL || undefined,
   },
   webServer: {
-    command: "npm run preview -- --host 127.0.0.1 --port 4176 --strictPort",
+    command: "npm run preview -- --host 127.0.0.1 --port 4176 --strictPort --bypass-lock",
     url: "http://127.0.0.1:4176",
     timeout: 20000,
   },

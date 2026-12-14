@@ -614,5 +614,27 @@ input[type="range"] {
   }
   .settings {
     flex-wrap: wrap;
+    gap: 12px;
+  }
+  .settings label {
+    min-width: 100px;
+  }
+  .settings select {
+    font-size: 16px;
+  }
+  .icon {
+    width: 44px;
+    height: 44px;
+  }
+  .runner .zone {
+    padding: 20px 10px;
+    gap: 8px;
+  }
+  .result img {
+    min-width: 0;
+    max-height: 30svh;
+  }
+  .result {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

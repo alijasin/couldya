@@ -2,9 +2,19 @@
 
 # Couldya
 
-[Roadmap](ROADMAP.md) · [Founding principles](PHILOSOPHY.md)
+[Open Couldya](https://alijasin.github.io/couldya/) · [Roadmap](ROADMAP.md) · [Founding principles](PHILOSOPHY.md)
 
 Couldya runs small utilities in your browser. Open **Catalog → Image converter** to convert a photo, or try **Publisher → Text cleaner → Publish locally** to add your first utility.
+
+## Try it on your phone
+
+1. Open the [image converter](https://alijasin.github.io/couldya/#/catalog/image-converter) in your browser.
+2. Tap **Choose image** and select a JPEG, PNG or WebP under 20 MB and 25 megapixels. A screenshot is a good first test.
+3. Pick a different format, tap **Convert image**, then download the preview. Your original stays unchanged.
+
+Once the page loads you can try this in airplane mode. Stay on the page until you're done. Reloading requires a connection. Local packages stay in the browser where you added them.
+
+Found a problem? [Report it](https://github.com/alijasin/couldya/issues) with your device, browser and steps to reproduce. Leave private files out of public issues.
 
 ## Run locally
 
@@ -46,5 +56,7 @@ npm run preview
 Build runs unit tests, validates catalog packages, checks TypeScript and generates `dist/`. The end-to-end tests serve that build on loopback. Set `BROWSER_CHANNEL=msedge` to use an installed Edge browser instead of downloading Chromium.
 
 Serve `dist/` over HTTPS or localhost. The publisher lives at `#/` and the shared converter at `#/catalog/image-converter`.
+
+Pushes to `master` trigger the [Pages workflow](.github/workflows/pages.yml). Only the built `dist/` directory is deployed after unit tests, type checking and browser tests pass.
 
 [MIT](LICENSE)
