@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "image-converter",
+  "name": "Image converter",
+  "version": "1.0.0",
+  "description": "Convert a photo to WebP, JPEG or PNG right in your browser.",
+  "permissions": [],
+  "recipe": {
+    "kind": "image",
+    "formats": ["webp", "jpeg", "png"],
+    "quality": 90
+  }
+}

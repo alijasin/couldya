@@ -1,0 +1,336 @@
+﻿import { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  HardDrive,
+  LayoutGrid,
+  PackagePlus,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
+import { maxPackage, parsePackage, type Tool } from "./package";
+import { readLocal, removeLocal, saveLocal, shared } from "./catalog";
+import { Badge, Examples, FileZone, message, PackageLink } from "./ui";
+import { Runner } from "./Runner";
+import { Guide, Checks } from "./Guide";
+import logo from "../assets/icon.svg";
+import image from "../catalog/image-converter.couldya.json?raw";
+import text from "./examples/text-cleaner.couldya.json?raw";
+import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/space-grotesk";
+import "./style.css";
+
+const examples = [image, text].map(parsePackage);
+const repo = "https://github.com/alijasin/couldya";
+function App() {
+  const [page, setPage] = useState(location.hash);
+  const [draft, setDraft] = useState<Tool>();
+  const [error, setError] = useState("");
+  const [local, setLocal] = useState<Tool[]>([]);
+
+  function refresh() {
+    try {
+      setLocal(readLocal());
+    } catch {
+      setError("Browser storage is disabled. Preview still works.");
+    }
+  }
+  useEffect(() => {
+    refresh();
+    const change = () => {
+      setPage(location.hash);
+      setDraft(undefined);
+      setError("");
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", change);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("hashchange", change);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
+  const all = [
+    ...shared,
+    ...local.filter((t) => !shared.some((s) => s.id === t.id)),
+  ];
+  const catalog = page.startsWith("#/catalog");
+  const current = all.find((t) => page === "#/catalog/" + t.id);
+  const tool = catalog ? current : draft;
+  const previous = draft && all.find((t) => t.id === draft.id);
+  const identical =
+    previous && JSON.stringify(previous) === JSON.stringify(draft);
+  const locked = previous && shared.includes(previous);
+  function preview(t: Tool) {
+    setError("");
+    setDraft(t);
+    window.scrollTo(0, 0);
+  }
+  async function upload(f: File) {
+    try {
+      if (f.size > maxPackage)
+        throw Error("Packages must be 16 KB or smaller.");
+      preview(parsePackage(await f.text()));
+    } catch (e) {
+      setError(message(e));
+    }
+  }
+  function publish() {
+    if (!draft) return;
+    try {
+      if (!identical) saveLocal(draft, previous);
+      refresh();
+      location.hash = "/catalog/" + draft.id;
+    } catch (e) {
+      setError(message(e));
+    }
+  }
+  const isShared = current && shared.includes(current);
+  const title = tool
+    ? current
+      ? "Run utility"
+      : "Review package"
+    : catalog
+      ? "Catalog"
+      : "Publish a utility";
+  useEffect(() => {
+    document.title = (tool?.name ?? title) + " · Couldya";
+  }, [title, tool]);
+  return (
+    <>
+      <header>
+        <div className="wrap">
+          <a
+            href="#/"
+            className="brand"
+            onClick={() => {
+              setDraft(undefined);
+              setError("");
+            }}
+          >
+            <img src={logo} alt="" />
+            Couldya
+          </a>
+          <nav>
+            <a
+              href="#/"
+              aria-current={!catalog ? "page" : undefined}
+              onClick={() => {
+                setDraft(undefined);
+                setError("");
+              }}
+            >
+              <PackagePlus />
+              Publisher
+            </a>
+            <a href="#/catalog" aria-current={catalog ? "page" : undefined}>
+              <LayoutGrid />
+              Catalog <span>{all.length}</span>
+            </a>
+          </nav>
+          <a className="github" href={repo} target="_blank" rel="noreferrer">
+            GitHub <ArrowUpRight size={17} />
+          </a>
+        </div>
+      </header>
+      <main className="wrap">
+        {tool && (
+          <button
+            className="back"
+            onClick={() => {
+              setError("");
+              setDraft(undefined);
+              if (current) location.hash = "/catalog";
+            }}
+          >
+            <ArrowLeft size={16} />
+            {current ? "Back to catalog" : "Choose another package"}
+          </button>
+        )}
+        <div className="head">
+          <div>
+            <h1>{current ? current.name : title}</h1>
+            <p>
+              {current
+                ? current.description
+                : draft
+                  ? "Try the utility before adding it to your browser."
+                  : catalog
+                    ? "Utilities available here, ready to run on your device."
+                    : "Preview a package and add it to your local catalog."}
+            </p>
+          </div>
+          {catalog ? (
+            <a className="button" href="#/">
+              <PackagePlus size={18} />
+              Add package
+            </a>
+          ) : (
+            <Guide examples={examples} />
+          )}
+        </div>
+        {error && <p role="alert">{error}</p>}
+
+        {tool ? (
+          <div className="grid">
+            <section className="panel">
+              {!current && (
+                <div className="intro">
+                  <Badge tool={tool} />
+                  <div>
+                    <h2>{tool.name}</h2>
+                    <p>{tool.description}</p>
+                  </div>
+                </div>
+              )}
+              <Runner key={JSON.stringify(tool)} tool={tool} />
+            </section>
+            <aside>
+              <section className="panel details">
+                <Checks tool={tool} />
+                <hr />
+                {current ? (
+                  <>
+                    <h3>{isShared ? "Shared catalog" : "Published locally"}</h3>
+                    <small>
+                      {isShared
+                        ? "Bundled with Couldya."
+                        : "Available only in this browser. Back up your package before clearing site data."}
+                    </small>
+                  </>
+                ) : (
+                  <>
+                    <small>
+                      {identical
+                        ? "Already in your catalog."
+                        : locked
+                          ? "This shared ID is reserved. Change your package ID."
+                          : previous
+                            ? "This will replace " +
+                              previous.name +
+                              " v" +
+                              previous.version +
+                              " in this browser."
+                            : "Only this browser will see your utility."}
+                    </small>
+                    <button
+                      className="button primary"
+                      disabled={locked && !identical}
+                      onClick={publish}
+                    >
+                      {identical
+                        ? "Open in catalog"
+                        : locked
+                          ? "Reserved ID"
+                          : previous
+                            ? "Replace local utility"
+                            : "Publish locally"}
+                      <ArrowRight size={17} />
+                    </button>
+                  </>
+                )}
+                <PackageLink tool={tool} />
+                {current && !isShared && (
+                  <button
+                    className="back danger"
+                    onClick={() => {
+                      if (
+                        confirm("Remove " + tool.name + " from this browser?")
+                      ) {
+                        try {
+                          removeLocal(tool);
+                          refresh();
+                          location.hash = "/catalog";
+                        } catch (e) {
+                          setError(message(e));
+                        }
+                      }
+                    }}
+                  >
+                    <Trash2 size={16} />
+                    Remove utility
+                  </button>
+                )}
+              </section>
+            </aside>
+          </div>
+        ) : catalog ? (
+          <section className="listing">
+            {page !== "#/catalog" && (
+              <p role="alert">This utility isn’t available in this browser.</p>
+            )}
+            {all.map((t) => (
+              <a className="panel item" key={t.id} href={"#/catalog/" + t.id}>
+                <Badge tool={t} />
+                <div>
+                  <h2>{t.name}</h2>
+                  <p>{t.description}</p>
+                  <small>
+                    {shared.includes(t) ? "Shared" : "Local"} · v{t.version}
+                  </small>
+                </div>
+                <ArrowRight />
+              </a>
+            ))}
+            {!all.length && (
+              <div className="panel empty">
+                <LayoutGrid size={32} />
+                <h2>Your catalog is empty</h2>
+                <p>Start with a sample package or bring your own.</p>
+                <a className="button primary" href="#/">
+                  Open publisher
+                  <ArrowRight size={16} />
+                </a>
+              </div>
+            )}
+          </section>
+        ) : (
+          <div className="grid">
+            <FileZone
+              large
+              title="Drop a package here"
+              accept=".json,application/json"
+              onPick={upload}
+            >
+              <code>.couldya.json</code> · Up to 16 KB
+            </FileZone>
+            <aside>
+              <section className="panel">
+                <h2>Starter packages</h2>
+                <p>Preview or download a template.</p>
+                <Examples tools={examples} open={preview} />
+              </section>
+              <section className="privacy">
+                <ShieldCheck size={24} />
+                <div>
+                  <h3>Local by design</h3>
+                  <p>
+                    Your files stay on this device. Packages run in your browser
+                    without network access.
+                  </p>
+                </div>
+              </section>
+            </aside>
+          </div>
+        )}
+      </main>
+      <footer className="wrap">
+        <span>
+          <HardDrive size={16} />
+          Browser storage · {local.length} local{" "}
+          {local.length === 1 ? "utility" : "utilities"}
+        </span>
+        <a
+          href={repo + "/blob/master/LICENSE"}
+          target="_blank"
+          rel="noreferrer"
+        >
+          MIT License <ArrowUpRight size={15} />
+        </a>
+      </footer>
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

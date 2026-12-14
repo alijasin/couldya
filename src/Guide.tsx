@@ -1,0 +1,68 @@
+import { useRef } from "react";
+import { BookOpen, X, CircleCheck } from "lucide-react";
+import { steps, type Tool } from "./package";
+import { PackageLink } from "./ui";
+export function Guide({ examples }: { examples: Tool[] }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  return (
+    <>
+      <button className="button" onClick={() => ref.current?.showModal()}>
+        <BookOpen size={17} />
+        Package guide
+      </button>
+      <dialog ref={ref} aria-label="Package guide">
+        <div className="line">
+          <h2>Package guide</h2>
+          <button
+            className="icon"
+            aria-label="Close guide"
+            onClick={() => ref.current?.close()}
+          >
+            <X />
+          </button>
+        </div>
+        <p>
+          Save a UTF-8 JSON file ending in <code>.couldya.json</code> (16 KB
+          max). Start with an example and give it a unique lowercase ID.
+        </p>
+        <pre>{JSON.stringify(examples[1], null, 2)}</pre>
+        <p>
+          <b>Text</b> runs up to ten steps in order, one line at a time. Choose
+          from {steps.join(", ")}. Sorting uses Unicode code units.
+        </p>
+        <p>
+          <b>Image</b> takes a list of output formats and a default quality from
+          1 to 100.
+        </p>
+        <pre>{JSON.stringify(examples[0].recipe, null, 2)}</pre>
+        <p>
+          Keep permissions empty. Couldya accepts recipes only. Scripts, remote
+          imports and unknown fields are rejected.
+        </p>
+        <p>
+          Publishing saves a copy in this browser. Download the package to share
+          it or back it up. Shared catalog entries require repository review.
+        </p>
+        <PackageLink tool={examples[1]} />
+      </dialog>
+    </>
+  );
+}
+export function Checks({ tool }: { tool: Tool }) {
+  return (
+    <>
+      <h3>Package checks</h3>
+      {[
+        "Valid manifest · v" + tool.version,
+        "Supported " + tool.recipe.kind + " recipe",
+        "No extra permissions",
+        "No network access",
+      ].map((label) => (
+        <div key={label} className="check">
+          <CircleCheck size={18} />
+          {label}
+        </div>
+      ))}
+    </>
+  );
+}

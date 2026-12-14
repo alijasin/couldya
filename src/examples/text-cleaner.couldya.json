@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "id": "text-cleaner",
+  "name": "Text cleaner",
+  "version": "1.0.0",
+  "description": "Trim spaces, remove empty lines and keep the first occurrence of each line.",
+  "permissions": [],
+  "recipe": { "kind": "text", "steps": ["trim", "nonempty", "unique"] }
+}
