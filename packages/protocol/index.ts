@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { maxPackage } from "./limits.ts";
+import {
+  maxPackage,
+  maxText,
+  maxImage,
+  maxImagePixels,
+  maxImageSide,
+  imageTypes,
+} from "./limits.ts";
 export { maxPackage, maxText, maxImage } from "./limits.ts";
 export const steps = [
   "trim",
@@ -62,6 +69,44 @@ export const schema = z.strictObject({
   ]),
 });
 export type Tool = z.infer<typeof schema>;
+
+// Explicit allowlist. Neither script source nor recipe steps belong in discovery.
+export function describeTool(value: Tool) {
+  const { id, version, name, description, permissions, recipe } =
+    validateTool(value);
+  const common = {
+    id,
+    version,
+    name,
+    description,
+    permissions,
+    kind: recipe.kind,
+  };
+  if (recipe.kind === "image") {
+    return {
+      ...common,
+      input: {
+        type: "image" as const,
+        mediaTypes: imageTypes,
+        maxBytes: maxImage,
+        maxPixels: maxImagePixels,
+        maxSide: maxImageSide,
+      },
+      output: {
+        type: "image" as const,
+        formats: recipe.formats,
+        defaultFormat: recipe.formats[0],
+        defaultQuality: recipe.quality,
+      },
+    };
+  }
+  return {
+    ...common,
+    input: { type: "text" as const, maxCodeUnits: maxText },
+    output: { type: "text" as const },
+  };
+}
+
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
 export const reportSchema = z.strictObject({
   version: z.literal(1),

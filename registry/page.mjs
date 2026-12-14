@@ -31,6 +31,7 @@ export function renderPage(shell, tool, example, url) {
     </div>`;
   const html = shell
     .replaceAll('"./assets/', '"../../assets/')
+    .replace('"./api/v1/discovery.json"', '"../../api/v1/discovery.json"')
     .replace(
       /<meta\s+name="description"[^>]*>/,
       () => `<meta name="description" content="${description}" />`,

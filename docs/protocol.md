@@ -2,6 +2,18 @@
 
 The browser SDK runs utilities locally. There is no hosted execution endpoint, account or API key. The public catalog is a static snapshot. Any client can download it or supply its own.
 
+## Discovery for agents
+
+Start at [discovery.json](https://alijasin.github.io/couldya/api/v1/discovery.json) or read the first `link[rel="describedby"][type="application/json"]` in the site or utility HTML. Resolve its `href` against the page URL. Resolve the index's `links` and each tool's `page` against the **index URL**, including on hosts with a project subdirectory.
+
+The v1 index describes shared utilities only. It excludes recipe bodies. The `execution` fields describe running a utility after download. Execution is local to the browser, needs no network and carries no fee. Fetching the static files still requires a connection.
+
+1. Filter `tools` by `input.type`, `output`, `permissions` and task terms in the name and description. Text limits count UTF-16 code units. For images check the file MIME type against `input.mediaTypes` and the desired encoder against `output.formats`. Encoder availability depends on the browser.
+2. Follow `links.catalog` for full manifests, `links.schema` for validation, `links.examples` for synthetic inputs and `links.quality` for [build checks](#build-checks). Only load `links.sdk` from a source you trust. Check that the SDK bytes and the selected normalized manifest match `sdkSha256` and `manifestSha256`. These hashes detect mixed builds and cannot authenticate the publisher.
+3. Use `catalog.get(entry.id)` to retrieve the chosen manifest. Review its permissions and obtain authorization for the task and input before calling `run`.
+
+After building, run `npm run test:e2e -- tests/discovery.spec.ts`. The [fresh-client check](../tests/discovery.spec.ts) starts from inert HTML, matches three fixed queries without tool IDs, checks versioned evidence, then counts words, compares lists and converts a PNG to WebP offline. This measures deterministic integration coverage. Independent agent use and natural-language selection remain untested.
+
 ## Try it
 
 Open the [plain HTML client](https://alijasin.github.io/couldya/api/v1/example.html) or read its [source](example.html). The same SDK powers the [React app](../apps/web). To use it on your own origin, copy these public files into a directory and serve it over HTTPS or localhost.
@@ -37,6 +49,7 @@ Once the module and catalog are loaded, execution works offline. A client fetchi
 | --- | --- |
 | `parsePackage(json)` | Validate a UTF-8 manifest string up to 16 KiB. Throws on unknown fields, unsupported versions or extra permissions. |
 | `validateTool(value)` | Validate a parsed JSON object and return a normalized copy. |
+| `describeTool(tool)` | Validate a manifest and return the metadata used in discovery. The registry adds the page and manifest hash. |
 | `packageSchema()` | Produce the structural JSON Schema. Use the parser for the final byte limit, normalization and semantic checks. |
 | `createCatalog({version: 1, tools}, options?)` | Validate all manifests and reject duplicate shared IDs. Read-only unless given a storage provider. |
 | `catalog.list()`, `catalog.get(id)`, `catalog.isShared(id)` | Discover utilities, retrieve a manifest or check its origin. Unknown lookups throw. |

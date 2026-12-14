@@ -36,9 +36,15 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 - [x] Generate stable public pages and a sitemap for shared packages only.
 - [x] Check that shared pages feature runnable examples and preserve existing catalog links.
 
+## v0.7 — Agent access
+
+- [x] Publish a compact discovery index and test three deterministic tasks from a fresh browser client, including offline execution.
+- [ ] Let clients fetch just the selected manifest and verify it against the discovery entry before execution.
+- [ ] Test independent agent discovery on three concrete tasks. Compare setup, time and successful outputs against local alternatives.
+- [ ] Define a local MCP adapter that preserves explicit execution, worker limits and per-tool permissions.
+
 ## Next
 
-- [ ] Test independent agent discovery on three concrete tasks. Compare setup, time and successful outputs against local alternatives.
 - [ ] Explore portable identity as a utility. Decide what a user can export between clients and how to keep identity optional.
 - [ ] Before third-party publishing, define publisher namespaces, immutable release identifiers and how clients approve changes to trusted code.
 - [ ] Before enabling connected utilities, label network reads, external processing and sensitive permissions separately. Require consent before handing over data.

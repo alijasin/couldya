@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { parsePackage } from "@couldya/protocol";
+import { describeTool, maxText, parsePackage } from "@couldya/protocol";
 import { transform } from "../packages/engine/job.ts";
 const base = parsePackage(
   readFileSync("registry/examples/text-cleaner.couldya.json", "utf8"),
@@ -33,6 +33,25 @@ test("text recipes compose in order", () => {
     transform("b\nA\na", ["lowercase", "unique", "sort", "uppercase"]),
     "A\nB",
   );
+});
+test("discovery exposes text constraints without steps or script source", () => {
+  for (const recipe of [
+    base.recipe,
+    { kind: "script", source: "return text;" },
+  ]) {
+    const tool = { ...base, recipe };
+    assert.deepEqual(describeTool(tool), {
+      id: base.id,
+      version: base.version,
+      name: base.name,
+      description: base.description,
+      permissions: [],
+      kind: recipe.kind,
+      input: { type: "text", maxCodeUnits: maxText },
+      output: { type: "text" },
+    });
+    assert.throws(() => describeTool({ ...tool, permissions: ["network"] }));
+  }
 });
 test("catalog entries and examples have valid manifests with matching IDs", () => {
   for (const folder of ["registry", "registry/examples"]) {

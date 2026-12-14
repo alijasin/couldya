@@ -1,20 +1,25 @@
 import { transform } from "./job";
-import { maxImage } from "@couldya/protocol/limits";
+import {
+  imageTypes,
+  maxImage,
+  maxImagePixels,
+  maxImageSide,
+} from "@couldya/protocol/limits";
 import type { Job } from "@couldya/protocol";
 async function run(job: Exclude<Job, { kind: "script" }>) {
   if (job.kind === "text") return transform(job.text, job.steps);
   const { file, quality, format } = job;
-  if (
-    file.size > maxImage ||
-    !["image/png", "image/jpeg", "image/webp"].includes(file.type)
-  )
+  if (file.size > maxImage || !imageTypes.includes(file.type))
     throw Error("Choose a PNG, JPEG or WebP up to 20 MB.");
   const bitmap = await createImageBitmap(file).catch(() => {
     throw Error("Unable to decode this image. Try a different file.");
   });
   const { width, height } = bitmap;
   try {
-    if (width * height > 25000000 || Math.max(width, height) > 16384)
+    if (
+      width * height > maxImagePixels ||
+      Math.max(width, height) > maxImageSide
+    )
       throw Error(
         "Use an image under 25 megapixels and 16,384 pixels per side.",
       );

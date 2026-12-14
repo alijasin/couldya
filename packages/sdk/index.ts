@@ -1,5 +1,6 @@
 export {
   parsePackage,
+  describeTool,
   validateTool,
   packageSchema,
   steps,
