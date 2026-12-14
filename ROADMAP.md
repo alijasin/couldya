@@ -2,7 +2,7 @@
 
 Build once. Run locally. Share the result.
 
-Our [founding principles](PHILOSOPHY.md) apply throughout. The [v0.2 demo](https://alijasin.github.io/couldya/) is open for early testing. Later milestones describe our direction, with less certainty further out.
+Our [founding principles](PHILOSOPHY.md) apply throughout. The [demo](https://alijasin.github.io/couldya/) is open for early testing. Our [to-do list](TODO.md) tracks current work and feedback. Later milestones describe our direction, with less certainty further out.
 
 ## v0.x — Build the foundation and start reaching users
 

@@ -36,8 +36,20 @@ export function Guide({ examples }: { examples: Tool[] }) {
         </p>
         <pre>{JSON.stringify(examples[0].recipe, null, 2)}</pre>
         <p>
-          Keep permissions empty. Couldya accepts recipes only. Scripts, remote
-          imports and unknown fields are rejected.
+          <b>Script</b> accepts a JavaScript function body that reads{" "}
+          <code>text</code> and returns a string. It runs in QuickJS without
+          browser APIs or imports.
+        </p>
+        <pre>
+          {JSON.stringify(
+            { kind: "script", source: "return text.slice(0, 100);" },
+            null,
+            2,
+          )}
+        </pre>
+        <p>
+          Keep permissions empty. Extra permissions and unknown fields are
+          rejected.
         </p>
         <p>
           Publishing saves a copy in this browser. Download the package to share
@@ -54,7 +66,9 @@ export function Checks({ tool }: { tool: Tool }) {
       <h3>Package checks</h3>
       {[
         "Valid manifest · v" + tool.version,
-        "Supported " + tool.recipe.kind + " recipe",
+        tool.recipe.kind === "script"
+          ? "Isolated text script"
+          : "Supported " + tool.recipe.kind + " recipe",
         "No extra permissions",
         "No network access",
       ].map((label) => (

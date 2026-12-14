@@ -2,14 +2,14 @@
 
 # Couldya
 
-[Open Couldya](https://alijasin.github.io/couldya/) · [Roadmap](ROADMAP.md) · [Founding principles](PHILOSOPHY.md)
+[Open Couldya](https://alijasin.github.io/couldya/) · [To-do list](TODO.md) · [Roadmap](ROADMAP.md) · [Founding principles](PHILOSOPHY.md)
 
 Couldya runs small utilities in your browser. Open **Catalog → Image converter** to convert a photo, or try **Publisher → Text cleaner → Publish locally** to add your first utility.
 
 ## Try it on your phone
 
 1. Open the [image converter](https://alijasin.github.io/couldya/#/catalog/image-converter) in your browser.
-2. Tap **Choose image** and select a JPEG, PNG or WebP under 20 MB and 25 megapixels. A screenshot is a good first test.
+2. Tap **Choose image** for an existing JPEG, PNG or WebP under 20 MB and 25 megapixels. On touch devices **Take photo** requests camera capture. Your browser may still show a picker. Your camera and phone backups can save their own copies.
 3. Pick a different format, tap **Convert image**, then download the preview. Your original stays unchanged.
 
 Once the page loads you can try this in airplane mode. Stay on the page until you're done. Reloading requires a connection. Local packages stay in the browser where you added them.
@@ -40,7 +40,15 @@ Version 1 accepts UTF-8 JSON up to 16 KiB. See the [schema](src/package.ts) and 
 - **Text** applies up to ten ordered operations to lines of text. Input is limited to 200,000 UTF-16 code units. Line endings become LF. Sorting follows JavaScript string order.
 - **Image** offers one or more output formats and a default quality. PNG, JPEG and WebP support depends on browser codecs. Use still images up to 20 MiB, 25 megapixels and 16,384 pixels per side. JPEG flattens transparency onto white. Animation and metadata may be lost.
 
-The host generates controls and runs built-in operations in a disposable Web Worker with a 20-second timeout. Packages contain data only. Adding a new operation requires platform code review. A worker alone does not provide safe execution of arbitrary code. Large images can still exhaust memory during decoding, before the dimension check.
+- **Script** accepts a synchronous JavaScript function body in `recipe.source` (up to 12,000 UTF-16 code units). Read `text` and return a string. Both input and output are limited to 200,000 UTF-16 code units. For example, try `{"kind":"script","source":"return text.split('').join(' ');"}` as a recipe. See the [word counter package](catalog/word-counter.couldya.json) or [run it](https://alijasin.github.io/couldya/#/catalog/word-counter).
+
+## Execution limits
+
+The host generates controls. Built-in operations run in a disposable Web Worker with a 20-second deadline. Large images can still exhaust memory during decoding, before the dimension check.
+
+Scripts run only on request, in a fresh [QuickJS WebAssembly interpreter](https://github.com/justjake/quickjs-emscripten) inside a separate disposable worker. The guest receives text only. We provide no host callbacks, module loader, DOM, network, clipboard or device APIs. The interpreter gets an 8 MiB allocation budget, a 256 KiB stack limit and a one-second interrupt deadline. A separate five-second worker timer covers startup and execution. These are execution limits, not caps on total browser memory or hard real-time guarantees.
+
+The script runner is experimental. Package checks validate structure and permissions. They do not prove the code correct or trustworthy. Inspect the source before running an unfamiliar package and treat output as untrusted text.
 
 Input files, pasted text and results stay in memory during use. The production build bundles fonts and worker code and disables network connections via Content Security Policy. The initial page load still requires the static host. Development mode uses Vite's live connection.
 

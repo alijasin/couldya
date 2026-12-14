@@ -28,7 +28,21 @@ test("open converter link on a phone, choose a photo and save offline", async ({
     ).toBe(360);
   };
   await checkWidth();
+  await page.getByText("Works in airplane mode").tap();
+  await expect(page.getByText(/automatic backups/)).toBeVisible();
+  await page.getByText("Works in airplane mode").tap();
   await context.setOffline(true);
+  const camera = page.waitForEvent("filechooser");
+  await page.getByText("Take photo", { exact: true }).tap();
+  const capture = await camera;
+  expect(await capture.element().getAttribute("capture")).toBe("environment");
+  await capture.setFiles({
+    name: "camera.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from(jpg, "base64"),
+  });
+  await expect(page.getByText("camera.jpg")).toBeVisible();
+  await page.getByRole("button", { name: "Remove image" }).tap();
   const chooser = page.waitForEvent("filechooser");
   await page.getByText("Choose image", { exact: true }).tap();
   await (

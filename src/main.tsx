@@ -162,7 +162,7 @@ function App() {
                     : "Preview a package and add it to your local catalog."}
             </p>
           </div>
-          {catalog ? (
+          {current ? null : catalog ? (
             <a className="button" href="#/">
               <PackagePlus size={18} />
               Add package

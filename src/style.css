@@ -285,6 +285,48 @@ p {
   inset: 0;
   border-radius: 18px;
 }
+.zone .camera {
+  position: relative;
+  margin-top: 2px;
+  min-height: 44px;
+}
+.zone .camera:after {
+  content: none;
+}
+.badge.script {
+  background: #fff0d9;
+  color: #964e12;
+}
+.offline,
+.source {
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.offline summary {
+  color: #26583d;
+  background: #eef6eb;
+  border: 1px solid #d5e7d2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border-radius: 20px;
+  list-style: none;
+}
+.offline summary::-webkit-details-marker {
+  display: none;
+}
+.offline[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.source pre {
+  max-height: 240px;
+  overflow: auto;
+}
 .pick {
   position: absolute;
   width: 1px;

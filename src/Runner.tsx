@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Download, Play, X, Copy } from "lucide-react";
 import { maxText } from "./job";
 import RunWorker from "./run.worker?worker&inline";
+import ScriptWorker from "./script.worker?worker&inline";
 import { type Job, type Tool, type Format } from "./package";
-import { FileZone, message } from "./ui";
+import { FileZone, message, PrivacyBadge } from "./ui";
 function Result({ blob, name }: { blob: Blob; name: string }) {
   const [url, setUrl] = useState("");
   useEffect(() => {
@@ -48,21 +49,26 @@ export function Runner({ tool }: { tool: Tool }) {
   function run(job: Job) {
     clear();
     try {
-      const worker = new RunWorker();
+      const worker =
+        job.kind === "script" ? new ScriptWorker() : new RunWorker();
+      let done = false;
       const finish = (msg = "") => {
+        if (done) return;
         cleanup.current();
         setBusy(false);
         setError(msg);
       };
       const limit = setTimeout(
         () => finish("Time limit reached. Try a smaller input."),
-        20000,
+        job.kind === "script" ? 5000 : 20000,
       );
       cleanup.current = () => {
+        done = true;
         clearTimeout(limit);
         worker.terminate();
       };
       worker.onmessage = ({ data }) => {
+        if (done) return;
         finish(data.error);
         setResult(data.result);
       };
@@ -77,6 +83,17 @@ export function Runner({ tool }: { tool: Tool }) {
   }
   return (
     <div className="runner">
+      <PrivacyBadge image={r.kind === "image"} />
+      {r.kind === "script" && (
+        <details className="source">
+          <summary>View utility code</summary>
+          <p>
+            Runs in an isolated interpreter when you press Run. Check results
+            before using them.
+          </p>
+          <pre>{r.source}</pre>
+        </details>
+      )}
       <fieldset disabled={busy} onChange={clear}>
         {r.kind === "image" ? (
           <>
@@ -96,6 +113,7 @@ export function Runner({ tool }: { tool: Tool }) {
               </div>
             ) : (
               <FileZone
+                camera
                 title="Drop an image here"
                 button="Choose image"
                 accept="image/png,image/jpeg,image/webp"
@@ -155,19 +173,20 @@ export function Runner({ tool }: { tool: Tool }) {
               Input text
               <textarea
                 placeholder="Paste your text here…"
+                spellCheck={false}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 maxLength={maxText}
               />
             </label>
             <small>
-              {r.steps.join(" → ")} · {text.length.toLocaleString()} / 200,000
-              characters
+              {r.kind === "text" ? r.steps.join(" → ") : "Isolated script"} ·{" "}
+              {text.length.toLocaleString()} / 200,000 characters
             </small>
             <button
               className="button primary"
               disabled={!text}
-              onClick={() => run({ kind: "text", text, steps: r.steps })}
+              onClick={() => run({ ...r, text })}
             >
               <Play size={16} />
               {busy ? "Working…" : "Run utility"}
@@ -183,7 +202,7 @@ export function Runner({ tool }: { tool: Tool }) {
         <div className="result">
           <label>
             Output
-            <textarea value={result} readOnly />
+            <textarea value={result} spellCheck={false} readOnly />
           </label>
           <button
             className="button"

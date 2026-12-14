@@ -47,12 +47,22 @@ const schema = z.strictObject({
       kind: z.literal("text"),
       steps: z.array(z.enum(steps)).min(1).max(10),
     }),
+    z.strictObject({
+      kind: z.literal("script"),
+      source: z
+        .string()
+        .trim()
+        .min(1)
+        .max(12000)
+        .regex(/^[^\0]+$/),
+    }),
   ]),
 });
 export type Tool = z.infer<typeof schema>;
 export type Format = z.infer<typeof format>;
 export type Job =
   | { kind: "image"; file: File; format: Format; quality: number }
+  | { kind: "script"; text: string; source: string }
   | { kind: "text"; text: string; steps: (typeof steps)[number][] };
 export const maxPackage = 16384;
 export function parsePackage(raw: string): Tool {

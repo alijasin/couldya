@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "word-counter",
+  "name": "Word counter",
+  "version": "1.0.0",
+  "description": "Count whitespace-separated words and estimate reading time at 200 words per minute.",
+  "permissions": [],
+  "recipe": {
+    "kind": "script",
+    "source": "let words = 0;\nlet inWord = false;\nfor (const char of text) {\n  const space = /\\s/.test(char);\n  if (!space && !inWord) words++;\n  inWord = !space;\n}\nreturn words + (words === 1 ? ' word' : ' words') + '\\nReading time: ' + Math.ceil(words / 200) + ' min';"
+  }
+}

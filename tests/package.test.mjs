@@ -14,6 +14,12 @@ test("strict packages reject extra privileges, unknown code, invalid inputs and 
     { id: "../bad" },
     { recipe: { kind: "image", formats: ["gif"], quality: 90 } },
     { recipe: { kind: "text", steps: ["fetch"] } },
+    { recipe: { kind: "script", source: "" } },
+    { recipe: { kind: "script", source: "return text;", network: true } },
+    {
+      recipe: { kind: "script", source: "return text;" },
+      permissions: ["network"],
+    },
     { version: "v2" },
   ]) {
     assert.throws(() => parsePackage(JSON.stringify({ ...base, ...patch })));

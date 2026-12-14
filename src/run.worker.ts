@@ -1,6 +1,6 @@
 import { maxImage, transform } from "./job";
 import type { Job } from "./package";
-async function run(job: Job) {
+async function run(job: Exclude<Job, { kind: "script" }>) {
   if (job.kind === "text") return transform(job.text, job.steps);
   const { file, quality, format } = job;
   if (
@@ -36,7 +36,7 @@ async function run(job: Job) {
     bitmap.close();
   }
 }
-self.onmessage = async ({ data }: MessageEvent<Job>) => {
+self.onmessage = async ({ data }: MessageEvent<Parameters<typeof run>[0]>) => {
   try {
     self.postMessage({ result: await run(data) });
   } catch (e) {

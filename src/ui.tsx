@@ -1,8 +1,46 @@
 import { useId, useState, type ReactNode } from "react";
-import { Image, Type, Upload, Download, ArrowRight } from "lucide-react";
+import {
+  Image,
+  Type,
+  Upload,
+  Download,
+  ArrowRight,
+  Camera,
+  Plane,
+  ChevronDown,
+  CodeXml,
+} from "lucide-react";
 import type { Tool } from "./package";
 import box from "./box.svg";
+export function PrivacyBadge({ image }: { image: boolean }) {
+  return (
+    <details className="offline">
+      <summary>
+        <Plane size={17} />
+        Works in airplane mode
+        <ChevronDown size={16} />
+      </summary>
+      <p>
+        After this page loads, you can disconnect. Couldya processes{" "}
+        {image ? "the picture you choose" : "your text"} on this device without
+        uploading it. Reloading the page needs a connection.
+      </p>
+      {image && (
+        <p>
+          Your camera may save a photo. Your phone’s automatic backups can still
+          sync photos and downloads.
+        </p>
+      )}
+    </details>
+  );
+}
 export function Badge({ tool }: { tool: Tool }) {
+  if (tool.recipe.kind === "script")
+    return (
+      <span className="badge script">
+        <CodeXml />
+      </span>
+    );
   return tool.recipe.kind === "image" ? (
     <span className="badge photo">
       <Image />
@@ -20,6 +58,7 @@ export function FileZone({
   title,
   button = "Choose package",
   large = false,
+  camera = false,
 }: {
   accept: string;
   onPick: (file: File) => void;
@@ -27,6 +66,7 @@ export function FileZone({
   title: string;
   button?: string;
   large?: boolean;
+  camera?: boolean;
 }) {
   const id = useId();
   const [drag, setDrag] = useState(false);
@@ -63,6 +103,26 @@ export function FileZone({
         <Upload size={18} />
         {button}
       </label>
+      {camera && navigator.maxTouchPoints > 0 && (
+        <>
+          <input
+            id={id + "-camera"}
+            className="pick"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={(e) => {
+              const photo = e.target.files?.[0];
+              if (photo) onPick(photo);
+              e.target.value = "";
+            }}
+          />
+          <label className="button camera" htmlFor={id + "-camera"}>
+            <Camera size={18} />
+            Take photo
+          </label>
+        </>
+      )}
     </div>
   );
 }
