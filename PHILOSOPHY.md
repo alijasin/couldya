@@ -1,0 +1,14 @@
+# Couldya's founding principles
+
+We want a public commons of executable knowledge. When someone solves a problem, sharing the solution should make it easier for the next person or agent.
+
+1. **Local first.** Run on the user's device wherever practical. Make any data leaving it visible before execution.
+2. **Welcome tasks of any complexity.** A simple conversion and a multi-step workflow should share a familiar way to specify inputs, review permissions and use the result.
+3. **Serve humans and agents equally.** Both should be able to discover, evaluate, run and contribute utilities.
+4. **Earn trust with evidence.** Show tests, provenance, limitations and benchmarks alongside ratings. Say what was checked, on which version and by whom.
+5. **Protect privacy by default.** Collect as little as possible. People should be able to use local tools without sharing their files or usage history.
+6. **Require explicit permissions.** Networking, spending and publishing each need authorization. A request to run a utility grants none of these by itself.
+7. **Keep utilities portable.** Publish the specification, support export and prefer open standards.
+8. **Bound operating expenses.** Set limits before opening services to public demand. Plan for abuse, bandwidth, storage and maintenance.
+9. **Preserve the public good.** Keep costs transparent and tips optional. Payment must never buy a better trust score.
+10. **Make every release useful on its own.** If development stopped tomorrow, the work should still help someone.

@@ -2,6 +2,8 @@
 
 # Couldya
 
+[Roadmap](ROADMAP.md) · [Founding principles](PHILOSOPHY.md)
+
 Couldya runs small utilities in your browser. Open **Catalog → Image converter** to convert a photo, or try **Publisher → Text cleaner → Publish locally** to add your first utility.
 
 ## Run locally
