@@ -27,11 +27,11 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 
 - [x] Generate build checks for reviewed packages and expose them via `catalog.quality(tool, evidence)`. See [build checks](docs/protocol.md#build-checks).
 - [x] Show offline, versioned test results from the public SDK on utility pages and previews. Treat missing or stale results as unknown.
+- [x] Ship [Compare lists](registry/compare-lists.couldya.json) with edge-case fixtures and offline checks in both clients.
 - [ ] Define a repeatable benchmark before displaying any speed comparisons.
 
 ## Next
 
-- [ ] Add a practical text utility with edge-case fixtures through the public package format, without special host logic.
 - [ ] Add SDK-first catalog search and filters with keyboard and touch support.
 - [ ] Generate stable public pages and a sitemap for shared packages only.
 - [ ] Test independent agent discovery on three concrete tasks. Compare setup, time and successful outputs against local alternatives.

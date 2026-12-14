@@ -18,7 +18,7 @@ test("published evidence matches the SDK bytes and normalized manifests", async 
     const report = await (await fetch("./quality.json")).json();
     const catalog = sdk.createCatalog(registry);
     return Promise.all(
-      ["image-converter", "word-counter"].map(async (id) => {
+      ["compare-lists", "image-converter", "word-counter"].map(async (id) => {
         const tool = catalog.get(id);
         return { tool, quality: await catalog.quality(tool, report) };
       }),

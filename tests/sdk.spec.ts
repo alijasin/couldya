@@ -18,6 +18,11 @@ test("the public catalog and schema work with a plain HTML client offline", asyn
   const run = page.getByRole("button", { name: "Run locally" });
   await expect(run).toBeEnabled();
   await context.setOffline(true);
+  await page.getByRole("combobox").selectOption("compare-lists");
+  await run.click();
+  await expect(page.getByRole("status")).toHaveText(
+    "Only in A (1)\npear\n\nOnly in B (1)\nplum\n\nIn both (1)\napple",
+  );
   await page.getByRole("combobox").selectOption("word-counter");
   await page.getByRole("textbox").fill("Test another client");
   await run.click();

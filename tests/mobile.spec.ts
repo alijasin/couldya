@@ -6,6 +6,34 @@ test.use({
   viewport: { width: 360, height: 800 },
 });
 
+test("compare lists offline on a phone and correct a missing separator", async ({
+  page,
+  context,
+}) => {
+  await page.goto((process.env.COULDYA_URL ?? "/") + "#/catalog");
+  const link = page.getByRole("link", { name: /Compare lists/ });
+  await expect(link).toBeVisible();
+  await context.setOffline(true);
+  await link.tap();
+  await page.getByRole("button", { name: /tests passed/ }).tap();
+  const report = page.getByRole("dialog");
+  await expect(report).toContainText("v1.0.0");
+  await expect(report).toContainText("Preserves case and internal spaces");
+  await report.getByRole("button", { name: "Close test results" }).tap();
+  const input = page.getByLabel("Input text");
+  const run = page.getByRole("button", { name: "Run utility" });
+  const output = page.getByLabel("Output");
+  await input.fill("a\nb\nc");
+  await run.tap();
+  await expect(output).toHaveValue(/blank line between the lists/);
+  await input.fill("a\nb\na\n\nb\nc");
+  await expect(output).toHaveCount(0);
+  await run.tap();
+  await expect(output).toHaveValue(
+    "Only in A (1)\na\n\nOnly in B (1)\nc\n\nIn both (1)\nb",
+  );
+});
+
 test("open converter link on a phone, choose a photo and save offline", async ({
   page,
   context,

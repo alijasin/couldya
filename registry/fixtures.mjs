@@ -1,5 +1,42 @@
 // Maintainer-owned cases. Only synthetic data may appear in these fixtures.
 export const fixtures = {
+  "compare-lists": [
+    {
+      name: "Drops duplicates and keeps first occurrences in each group",
+      text: "z\nc\nz\nb\na\nc\n\nb\ny\nc\nx\ny",
+      expected:
+        "Only in A (2)\nz\na\n\nOnly in B (2)\ny\nx\n\nIn both (2)\nc\nb",
+    },
+    {
+      name: "Trims items and accepts Windows lines and repeated blank lines",
+      text: "\r\n pear \r\n\t\r\n\r\npear\u00a0\r\n",
+      expected: "Only in A (0)\n\nOnly in B (0)\n\nIn both (1)\npear",
+    },
+    {
+      name: "Preserves case and internal spaces",
+      text: "Tea\nred  apple\n\ntea\nred apple",
+      expected:
+        "Only in A (2)\nTea\nred  apple\n\nOnly in B (2)\ntea\nred apple\n\nIn both (0)",
+    },
+    {
+      name: "Compares Unicode and special names as literal text",
+      text: "🫐\r__proto__\r\rconstructor\r🫐",
+      expected:
+        "Only in A (1)\n__proto__\n\nOnly in B (1)\nconstructor\n\nIn both (1)\n🫐",
+    },
+    {
+      name: "Explains a missing second list",
+      text: "pear\napple\n\n ",
+      expected:
+        "Enter two nonempty lists, one item per line, with a blank line between the lists.",
+    },
+    {
+      name: "Flags a third list instead of merging it",
+      text: "pear\n\napple\n\nplum",
+      expected:
+        "Found more than two lists. Remove blank lines within each list.",
+    },
+  ],
   "word-counter": [
     {
       name: "Whitespace only",

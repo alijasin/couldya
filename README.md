@@ -18,6 +18,20 @@ Tap the test count on a utility to see the examples Couldya checked, the browser
 
 Found a problem? [Report it](https://github.com/alijasin/couldya/issues) with your device, browser and steps to reproduce. Leave private files out of public issues.
 
+## Compare two lists
+
+Open [Compare lists](https://alijasin.github.io/couldya/#/catalog/compare-lists), paste the following example and select **Run utility**.
+
+```text
+pear
+apple
+
+apple
+plum
+```
+
+Only the first list contains `pear`, only the second contains `plum`, and both contain `apple`. The [package](registry/compare-lists.couldya.json) trims each line and matches the remaining text exactly, including case and internal spaces. Repeated items appear once, in first-seen order. Shared items follow the first list's order. One or more blank lines separate the lists.
+
 ## Build your own client
 
 Use the [public browser SDK](docs/protocol.md), [JSON catalog](https://alijasin.github.io/couldya/api/v1/catalog.json) and [package schema](https://alijasin.github.io/couldya/api/v1/package.schema.json). Inspect [build checks](docs/protocol.md#build-checks) or try the [plain HTML example](https://alijasin.github.io/couldya/api/v1/example.html). No server processes utility inputs.
