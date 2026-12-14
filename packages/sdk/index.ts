@@ -12,4 +12,9 @@ export {
   type QualityReport,
 } from "@couldya/protocol";
 export { run } from "@couldya/engine";
-export { createCatalog, runnerBuild, manifestSha256 } from "./catalog";
+export {
+  createCatalog,
+  runnerBuild,
+  manifestSha256,
+  type CatalogSearch,
+} from "./catalog";

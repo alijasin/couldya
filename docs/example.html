@@ -30,9 +30,8 @@ plum</textarea>
       const response = await fetch("./catalog.json");
       if (!response.ok) throw Error("Could not load catalog");
       const catalog = createCatalog(await response.json());
-      for (const tool of catalog.list()) {
-        if (tool.recipe.kind !== "image")
-          picker.add(new Option(tool.name, tool.id));
+      for (const tool of catalog.search({ input: "text" })) {
+        picker.add(new Option(tool.name, tool.id));
       }
       if (!picker.length) throw Error("No text utilities available");
       button.disabled = false;

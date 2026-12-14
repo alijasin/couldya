@@ -20,6 +20,11 @@ export async function manifestSha256(tool: Tool) {
   ).join("");
 }
 const prefix = "couldya:v1:";
+export type CatalogSearch = {
+  query?: string;
+  input?: "text" | "image";
+};
+
 export function createCatalog(
   data: unknown,
   options: { storage?: () => Storage } = {},
@@ -66,6 +71,23 @@ export function createCatalog(
       ...Array.from(shared.values(), (t) => structuredClone(t)),
       ...local.filter((t) => !shared.has(t.id)),
     ];
+  }
+  function search(
+    { query = "", input }: CatalogSearch = {},
+    local = listLocal(),
+  ) {
+    if (typeof query !== "string") throw Error("Expected a text query.");
+    if (input !== undefined && input !== "text" && input !== "image")
+      throw Error("Expected text or image input.");
+    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+    return list(local).filter((tool) => {
+      const type = tool.recipe.kind === "image" ? "image" : "text";
+      if (input && input !== type) return false;
+      const metadata = [tool.name, tool.id, tool.description]
+        .join(" ")
+        .toLowerCase();
+      return terms.every((term) => metadata.includes(term));
+    });
   }
   function get(id: string) {
     const found = shared.get(id) ?? listLocal().find((tool) => tool.id === id);
@@ -124,6 +146,7 @@ export function createCatalog(
   }
   return {
     list,
+    search,
     get,
     quality,
     isShared: (id: string) => shared.has(id),

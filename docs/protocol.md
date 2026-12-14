@@ -20,6 +20,8 @@ const response = await fetch("./catalog.json");
 if (!response.ok) throw Error("Catalog unavailable");
 const catalog = createCatalog(await response.json());
 console.log(catalog.list().map(tool => tool.id));
+const matches = catalog.search({ query: "reading time", input: "text" });
+console.log(matches.map(tool => tool.id)); // Includes "word-counter"
 
 // Invoke only after the user or agent has authorized this tool and input.
 const tool = catalog.get("word-counter");
@@ -37,9 +39,12 @@ Once the module and catalog are loaded, execution works offline. A client fetchi
 | `packageSchema()` | Produce the structural JSON Schema. Use the parser for the final byte limit, normalization and semantic checks. |
 | `createCatalog({version: 1, tools}, options?)` | Validate all manifests and reject duplicate shared IDs. Read-only unless given a storage provider. |
 | `catalog.list()`, `catalog.get(id)`, `catalog.isShared(id)` | Discover utilities, retrieve a manifest or check its origin. Unknown lookups throw. |
+| `catalog.search({query, input})` | Return matching manifests in catalog order. Both fields are optional. Use `"text"` for text and script recipes or `"image"` for image recipes. |
 | `run(tool, input, {signal}?)` | Return a promise for a string or Blob. Reject on invalid input, execution error, cancellation or timeout. Each call creates and terminates its own worker. |
 
 Use `{text: "…"}` for text and script recipes. For images pass `{file, format, quality}` with a browser File. Omitted format and quality default to the first declared format and package quality. See [limits and script behavior](../README.md#execution-limits).
+
+Search runs locally. Each whitespace-separated term must appear as a case-insensitive substring in the name, ID or description. Terms may match different fields. Empty queries match all utilities of the requested input type. Search ignores recipe source and leaves `list()` and `get(id)` unchanged.
 
 Local publishing is optional. Pass `{storage: () => localStorage}` as the second argument to `createCatalog`. Use `listLocal()`, `publishLocal(tool)`, `publishLocal(replacement, previous)` or `removeLocal(previous)` on the returned catalog. A local manifest cannot replace a shared ID. Storage belongs to the calling browser origin. A fork on another origin can import an exported package.
 

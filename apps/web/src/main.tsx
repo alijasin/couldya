@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowLeft,
@@ -15,12 +15,14 @@ import {
   maxPackage,
   parsePackage,
   validateTool,
+  type CatalogSearch,
   type Tool,
 } from "@couldya/sdk";
 import { Badge, Examples, FileZone, message, PackageLink } from "./ui";
 import { Runner } from "./Runner";
 import { Guide, Checks } from "./Guide";
 import { Scorecard } from "./Scorecard";
+import { CatalogFilters } from "./CatalogFilters";
 import logo from "../assets/icon.svg";
 import registry from "@couldya/registry";
 import text from "@couldya/registry/starter";
@@ -36,6 +38,7 @@ function App() {
   const [draft, setDraft] = useState<Tool>();
   const [error, setError] = useState("");
   const [local, setLocal] = useState<Tool[]>([]);
+  const [filters, setFilters] = useState<CatalogSearch>({});
 
   function refresh() {
     try {
@@ -59,9 +62,13 @@ function App() {
       window.removeEventListener("storage", refresh);
     };
   }, []);
-  const all = store.list(local);
+  const all = useMemo(() => store.list(local), [local]);
   const catalog = page.startsWith("#/catalog");
   const current = all.find((t) => page === "#/catalog/" + t.id);
+  const results =
+    catalog && !current && (filters.query || filters.input)
+      ? store.search(filters, local)
+      : all;
   const tool = catalog ? current : draft;
   const previous = draft && all.find((t) => t.id === draft.id);
   const identical =
@@ -153,7 +160,7 @@ function App() {
             {current ? "Back to catalog" : "Choose another package"}
           </button>
         )}
-        <div className="head">
+        <div className={catalog && !current ? "head catalog-head" : "head"}>
           <div>
             <h1>{current ? current.name : title}</h1>
             <p>
@@ -268,7 +275,14 @@ function App() {
             {page !== "#/catalog" && (
               <p role="alert">This utility isn’t available in this browser.</p>
             )}
-            {all.map((t) => (
+            {all.length > 0 && (
+              <CatalogFilters
+                filters={filters}
+                onChange={setFilters}
+                count={results.length}
+              />
+            )}
+            {results.map((t) => (
               <a className="panel item" key={t.id} href={"#/catalog/" + t.id}>
                 <Badge tool={t} />
                 <div>

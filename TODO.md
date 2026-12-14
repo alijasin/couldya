@@ -30,10 +30,14 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 - [x] Ship [Compare lists](registry/compare-lists.couldya.json) with edge-case fixtures and offline checks in both clients.
 - [ ] Define a repeatable benchmark before displaying any speed comparisons.
 
+## v0.6 — Discovery
+
+- [x] Add SDK-first catalog search and filters with keyboard and touch support.
+- [ ] Generate stable public pages and a sitemap for shared packages only.
+- [ ] Check that shared pages feature runnable examples and preserve existing catalog links.
+
 ## Next
 
-- [ ] Add SDK-first catalog search and filters with keyboard and touch support.
-- [ ] Generate stable public pages and a sitemap for shared packages only.
 - [ ] Test independent agent discovery on three concrete tasks. Compare setup, time and successful outputs against local alternatives.
 - [ ] Explore portable identity as a utility. Decide what a user can export between clients and how to keep identity optional.
 - [ ] Before third-party publishing, define publisher namespaces, immutable release identifiers and how clients approve changes to trusted code.
