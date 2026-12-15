@@ -17,3 +17,4 @@ We want a public commons of executable knowledge. When someone solves a problem,
 13. **Make the task the starting point.** Someone who needs a smaller photo should be able to make one without learning how publishing works.
 14. **Make controls easy to find.** Check whether a first-time user can find and change the important settings on a phone without coaching.
 15. **Make solutions reusable.** Let people start with an existing solution, change it and share their own version. Keep the original intact and personal inputs out of the link.
+16. **Keep the protocol independent of any one execution engine.** Each utility declares its inputs, outputs, runtime requirements and permissions. Every supported engine must enforce the agreed limits. Report exactly what tests or proofs establish and which implementation they cover.
