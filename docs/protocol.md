@@ -43,10 +43,12 @@ The helper checks the normalized SHA-256 digest and the complete v1 entry, inclu
 The [command-line client](../apps/cli/couldya.mjs) uses the local production build in `dist/api/v1/`. It requires Node.js 24, the project's installed development dependencies and Playwright Chromium or Edge. On Windows the default browser is Edge. Follow the [build instructions](../README.md#verify-and-build) after installing dependencies with `npm ci`.
 
 1. Parse stdout from `node apps/cli/couldya.mjs list` as an array of discovery entries. The CLI lists only shared text inputs and outputs with empty permissions.
-2. After authorization, invoke `node apps/cli/couldya.mjs run <id>` with the selected ID. Pipe UTF-8 text to stdin and close the stream. Empty input is valid. For Compare lists, separate two lists with a blank line.
+2. Save the selected entry's `id` and `manifestSha256` at approval time. Invoke `node apps/cli/couldya.mjs run <id> --manifest-sha256 <digest>` with those values as separate arguments. Pipe UTF-8 text to stdin and close the stream. Empty input is valid. For Compare lists, separate two lists with a blank line.
 3. Check the exit status before consuming stdout. A successful call returns plain text without an added newline. Do not execute returned text as shell commands.
 
-The CLI checks the SDK digest before importing the SDK in an offline browser. It then requires `verifyManifest` and matching `catalog.quality` evidence before sending text to `run`. Only use artifacts built from a reviewed checkout. A party able to replace the entire build can also replace its hashes. The CLI starts no server and saves no inputs, outputs or browser profile for reuse.
+The optional pin is 64 lowercase hexadecimal digits. Before reading stdin or launching a browser, a pinned run checks both the discovery digest and the exact generated file bytes, then uses `verifyManifest` from `@couldya/sdk/catalog` to validate the entry in Node. Even reformatting the generated JSON breaks the pin. On mismatch, review the new selection before retrying. Omitting the flag lets `run <id>` use the current build's selection.
+
+A pin covers the manifest only. It cannot authenticate the publisher or freeze the runner. For both commands the CLI checks the SDK digest before importing the SDK in an offline browser. It then requires `verifyManifest` and matching `catalog.quality` evidence before sending text to `run`. Only use artifacts built from a reviewed checkout. A party able to replace the entire build can also replace its hashes. The CLI starts no server and saves no inputs, outputs or browser profile for reuse.
 
 After building, `npm run test:e2e -- tests/cli.spec.ts` exercises the commands with synthetic input and a disposable copy of the build for mismatch tests.
 

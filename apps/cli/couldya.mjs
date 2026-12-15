@@ -5,7 +5,8 @@ const api = new URL("../../dist/api/v1/", import.meta.url);
 const usage = [
   "Usage",
   "  node apps/cli/couldya.mjs list            List shared text utilities as JSON",
-  "  node apps/cli/couldya.mjs run <id>        Read UTF-8 stdin and write the text result",
+  "  node apps/cli/couldya.mjs run <id> [--manifest-sha256 <digest>]",
+  "    Pipe UTF-8 to stdin. To pin a utility, pass manifestSha256 from list.",
 ].join("\n");
 const rebuild = "Missing or inconsistent artifacts. Run npm run build.";
 class CliError extends Error {}
@@ -31,11 +32,27 @@ async function readInput(limit) {
   }
 }
 
-async function execute(entry, sdkSha256) {
+async function readManifest(entry, pin) {
+  const bytes = read("manifests/" + entry.id + ".json");
+  const raw = bytes.toString("utf8");
+  if (pin === undefined) return raw;
+  // The generator writes the normalized JSON bytes verbatim. Check the same
+  // buffer we'll pass to the browser, even when ID and version haven't changed.
+  if (
+    pin !== entry.manifestSha256 ||
+    createHash("sha256").update(bytes).digest("hex") !== pin
+  )
+    throw new CliError("Manifest pin mismatch. Review the selection again.");
+  const { verifyManifest } = await import("@couldya/sdk/catalog");
+  await verifyManifest(entry, raw);
+  return raw;
+}
+
+async function execute(entry, sdkSha256, pin) {
   const sdkBytes = read("sdk.js");
   if (createHash("sha256").update(sdkBytes).digest("hex") !== sdkSha256)
     throw new CliError(rebuild);
-  const raw = read("manifests/" + entry.id + ".json").toString("utf8");
+  const raw = await readManifest(entry, pin);
   const evidence = JSON.parse(read("quality.json"));
   const limit = entry.input.maxCodeUnits;
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200_000)
@@ -85,13 +102,15 @@ async function execute(entry, sdkSha256) {
 }
 
 async function main(args) {
-  const [command, id] = args;
+  const [command, id, flag, pin] = args;
   if (command === "--help" && args.length === 1) return usage + "\n";
-  if (
-    !(command === "list" && args.length === 1) &&
-    !(command === "run" && args.length === 2)
-  )
-    throw new CliError(usage);
+  const list = command === "list" && args.length === 1;
+  const run =
+    command === "run" &&
+    (args.length === 2 || (args.length === 4 && flag === "--manifest-sha256"));
+  if (!list && !run) throw new CliError(usage);
+  if (pin !== undefined && !/^[a-f0-9]{64}$/.test(pin))
+    throw new CliError("Expected 64 lowercase hex digits from manifestSha256.");
   const index = JSON.parse(read("discovery.json"));
   if (
     index.version !== 1 ||
@@ -107,7 +126,7 @@ async function main(args) {
       entry.output.type === "text" &&
       entry.permissions.length === 0,
   );
-  if (command === "list") return JSON.stringify(tools) + "\n";
+  if (list) return JSON.stringify(tools) + "\n";
 
   const matches = tools.filter((entry) => entry.id === id);
   if (matches.length !== 1 || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(id))
@@ -115,7 +134,7 @@ async function main(args) {
       "Expected a shared text utility ID. Use list to see available tools.",
     );
   const [entry] = matches;
-  return execute(entry, index.sdkSha256);
+  return execute(entry, index.sdkSha256, pin);
 }
 
 try {

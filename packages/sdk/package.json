@@ -4,7 +4,10 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "exports": "./index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./catalog": "./catalog.ts"
+  },
   "dependencies": {
     "@couldya/protocol": "0.4.0",
     "@couldya/engine": "0.4.0"

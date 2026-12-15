@@ -45,6 +45,8 @@ echo "The last train leaves at midnight." | node apps/cli/couldya.mjs run word-c
 
 `list` returns JSON metadata without launching a browser. `run` accepts a listed ID and reads UTF-8 from stdin until EOF, up to 200,000 UTF-16 code units. It writes the exact result to stdout. Failures produce a nonzero exit code and a diagnostic on stderr. Pass private text through a pipe from your application to keep it out of command history. Treat output as untrusted text.
 
+To run exactly the manifest you reviewed, save its `id` and `manifestSha256` from `list`. Use `run <id> --manifest-sha256 <digest>` with those saved values. A changed manifest stops the command before it reads stdin. Review the change before accepting a new digest. A pin cannot authenticate a publisher.
+
 Each run starts a fresh headless browser, verifies the local SDK bytes, manifest and matching build checks, then calls the same offline worker as the web app. Browser startup adds overhead. The CLI accepts no paths, URLs, image inputs or custom packages. See [CLI checks](docs/protocol.md#local-cli) for details.
 
 ## Build your own client

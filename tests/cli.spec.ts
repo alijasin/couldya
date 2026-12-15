@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { DiscoveryEntry } from "@couldya/sdk";
@@ -9,8 +10,9 @@ function invoke(
   args: string[],
   input: string | Buffer = "",
   cwd = process.cwd(),
+  overrides: NodeJS.ProcessEnv = {},
 ) {
-  const env = { ...process.env };
+  const env = { ...process.env, ...overrides };
   delete env.FORCE_COLOR;
   const child = spawnSync(process.execPath, [cli, ...args], {
     cwd,
@@ -39,7 +41,10 @@ test("select a shared text utility from JSON and pipe UTF-8 through the CLI", ()
   );
   expect(matches).toHaveLength(1);
   expect(
-    invoke(["run", matches[0].id], "🍐\r\nÄpfel\r\n\r\nÄpfel\r\nPflaume"),
+    invoke(
+      ["run", matches[0].id, "--manifest-sha256", matches[0].manifestSha256],
+      "🍐\r\nÄpfel\r\n\r\nÄpfel\r\nPflaume",
+    ),
   ).toEqual({
     code: 0,
     out: "Only in A (1)\n🍐\n\nOnly in B (1)\nPflaume\n\nIn both (1)\nÄpfel",
@@ -59,6 +64,13 @@ test("reject unsupported commands and invalid stdin without echoing data", () =>
     [["run", "../" + marker], marker, /shared text/],
     [["run", "image-converter"], marker, /shared text/],
     [[...run, marker], marker, /Usage/],
+    [[...run, "--manifest-sha256"], marker, /Usage/],
+    [[...run, "--manifest-sha256", marker], marker, /64 lowercase/],
+    [
+      [...run, "--manifest-sha256", "0".repeat(64)],
+      Buffer.from([0xff]),
+      /pin mismatch/,
+    ],
     [run, marker + "🧡".repeat(100000), /limit/],
     [run, Buffer.concat([Buffer.from(marker), Buffer.from([0xc3])]), /UTF-8/],
     // Valid input, but the result plus section headers exceeds the worker limit.
@@ -76,17 +88,17 @@ test("reject unsupported commands and invalid stdin without echoing data", () =>
   }
 });
 
-test("reject inconsistent SDK, manifest or evidence in a disposable build copy", ({}, info) => {
-  const cwd = info.outputPath("checkout");
-  const api = "dist/api/v1/";
+const api = "dist/api/v1/";
+const sdk = api + "sdk.js";
+const manifest = api + "manifests/word-counter.json";
+const quality = api + "quality.json";
+const discovery = api + "discovery.json";
+function copyBuild(cwd: string) {
   const path = (file: string) => join(cwd, file);
-  const sdk = api + "sdk.js";
-  const manifest = api + "manifests/word-counter.json";
-  const quality = api + "quality.json";
   for (const file of [
     cli,
     "scripts/offline-browser.mjs",
-    api + "discovery.json",
+    discovery,
     sdk,
     manifest,
     quality,
@@ -94,6 +106,58 @@ test("reject inconsistent SDK, manifest or evidence in a disposable build copy",
     mkdirSync(dirname(path(file)), { recursive: true });
     copyFileSync(file, path(file));
   }
+  return path;
+}
+
+test("a pin rejects stale selections before decoding stdin or launching a browser", ({}, info) => {
+  const cwd = info.outputPath("checkout");
+  const path = copyBuild(cwd);
+  const entries: DiscoveryEntry[] = JSON.parse(invoke(["list"], "", cwd).out);
+  const { id, manifestSha256 } = entries.find((e) => e.id === "word-counter")!;
+  const args = ["run", id, "--manifest-sha256", manifestSha256];
+  // Decoding stdin or starting Playwright would produce different errors.
+  const reject = (reason: RegExp) => {
+    const result = invoke(args, Buffer.from([0xff]), cwd, {
+      BROWSER_CHANNEL: "nonexistent",
+    });
+    expect(result).toEqual({
+      code: 1,
+      out: "",
+      err: expect.stringMatching(reason),
+    });
+  };
+  const index = JSON.parse(readFileSync(discovery, "utf8"));
+  const selected = index.tools.find((e: DiscoveryEntry) => e.id === id);
+  const original = readFileSync(manifest, "utf8");
+  const tool = JSON.parse(original);
+  selected.version = "9.0.0";
+  writeFileSync(path(discovery), JSON.stringify(index));
+  reject(/inconsistent artifacts/);
+  copyFileSync(discovery, path(discovery));
+
+  writeFileSync(path(manifest), original + "\n");
+  reject(/pin mismatch/);
+  tool.recipe.source = "return text;";
+  const changed = JSON.stringify(tool);
+  writeFileSync(path(manifest), changed);
+  reject(/pin mismatch/);
+  // A consistent new index and manifest still need renewed approval.
+  selected.version = tool.version;
+  selected.manifestSha256 = createHash("sha256").update(changed).digest("hex");
+  writeFileSync(path(discovery), JSON.stringify(index));
+  reject(/pin mismatch/);
+  // A fresh pin cannot substitute for matching evidence.
+  args[3] = selected.manifestSha256;
+  expect(invoke(args, "SYNTHETIC_PRIVATE_INPUT", cwd)).toEqual({
+    code: 1,
+    out: "",
+    err: "Missing or inconsistent artifacts. Run npm run build.\n",
+  });
+});
+
+test("reject inconsistent SDK, manifest or evidence in a disposable build copy", ({}, info) => {
+  const cwd = info.outputPath("checkout");
+  const path = copyBuild(cwd);
   const run = () =>
     invoke(["run", "word-counter"], "SYNTHETIC_PRIVATE_INPUT", cwd);
   expect(run().code).toBe(0);
