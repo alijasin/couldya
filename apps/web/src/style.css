@@ -605,6 +605,27 @@ fieldset {
   flex: 1;
   min-width: 0;
 }
+.runner label.toggle:not(.button) {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  min-height: 36px;
+}
+.toggle input {
+  accent-color: #262620;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.runner select,
+.runner .settings {
+  min-width: 0;
+  max-width: 100%;
+}
+.measure {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 .runner label:not(.button) {
   display: grid;
   gap: 8px;

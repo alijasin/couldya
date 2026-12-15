@@ -7,6 +7,7 @@ import {
 } from "@couldya/protocol/limits";
 import type { Job } from "@couldya/protocol";
 import { encodeImage } from "./encode";
+import { imageLayout } from "./geometry";
 async function run(job: Exclude<Job, { kind: "script" }>) {
   if (job.kind === "text") return transform(job.text, job.steps);
   const { file, quality, format } = job;
@@ -24,15 +25,24 @@ async function run(job: Exclude<Job, { kind: "script" }>) {
       throw Error(
         "Use an image under 25 megapixels and 16,384 pixels per side.",
       );
-    const canvas = new OffscreenCanvas(width, height);
+    const layout = imageLayout(width, height, job.resize);
+    const canvas = new OffscreenCanvas(layout.width, layout.height);
     const ctx = canvas.getContext("2d");
     if (!ctx) throw Error("Canvas unavailable in this browser.");
-    if (format === "jpeg") {
+    if (format === "jpeg" || job.resize?.mode === "pad") {
       ctx.fillStyle = "white";
-      ctx.fillRect(0, 0, width, height);
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
-    ctx.drawImage(bitmap, 0, 0);
-    return await encodeImage(canvas, format, quality, job.maxOutputKB);
+    ctx.imageSmoothingQuality = "high";
+    const { sx, sy, sw, sh, dx, dy, dw, dh } = layout;
+    ctx.drawImage(bitmap, sx, sy, sw, sh, dx, dy, dw, dh);
+    return await encodeImage(
+      canvas,
+      format,
+      quality,
+      job.maxOutputKB,
+      !!job.resize,
+    );
   } finally {
     bitmap.close();
   }

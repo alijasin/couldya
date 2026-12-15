@@ -18,6 +18,36 @@ export const steps = [
 ] as const;
 const format = z.enum(["webp", "jpeg", "png"]);
 export const maxOutputKB = z.number().int().min(1).max(20_000);
+const side = z.number().int().min(1).max(maxImageSide);
+const position = z.number().int().min(0).max(100);
+const dimensions = { width: side, height: side };
+const resize = z
+  .union([
+    z.strictObject({ ...dimensions, mode: z.enum(["fit", "pad"]) }),
+    z.strictObject({
+      ...dimensions,
+      mode: z.literal("crop"),
+      x: position,
+      y: position,
+    }),
+  ])
+  .refine(
+    (s) => s.width * s.height <= maxImagePixels,
+    "Use at most 25 megapixels.",
+  );
+export type Resize = z.infer<typeof resize>;
+const quality = z.number().int().min(1).max(100);
+export const imageOptions = z
+  .strictObject({
+    format,
+    limitKB: maxOutputKB.optional(),
+    resize: resize.optional(),
+    quality: quality.optional(),
+  })
+  .refine(
+    (s) => s.format !== "png" || s.quality === undefined,
+    "PNG has no quality setting.",
+  );
 const label = (max: number) =>
   z
     .string()
@@ -52,8 +82,9 @@ export const schema = z.strictObject({
         .max(3)
         .refine((a) => new Set(a).size === a.length, "Remove repeated formats")
         .meta({ uniqueItems: true }),
-      quality: z.number().int().min(1).max(100),
+      quality,
       maxOutputKB: maxOutputKB.optional(),
+      resize: resize.optional(),
     }),
     z.strictObject({
       kind: z.literal("text"),
@@ -61,6 +92,16 @@ export const schema = z.strictObject({
     }),
     z.strictObject({
       kind: z.literal("script"),
+      diagnostics: z
+        .array(
+          z.strictObject({
+            text: label(160),
+            syntax: z.literal("json").optional(),
+          }),
+        )
+        .min(1)
+        .max(8)
+        .optional(),
       source: z
         .string()
         .trim()
@@ -99,6 +140,7 @@ export function describeTool(value: Tool) {
         formats: recipe.formats,
         defaultFormat: recipe.formats[0],
         defaultQuality: recipe.quality,
+        ...(recipe.resize && { resize: recipe.resize }),
         ...(recipe.maxOutputKB !== undefined && {
           maxOutputKB: recipe.maxOutputKB,
         }),
@@ -108,7 +150,11 @@ export function describeTool(value: Tool) {
   return {
     ...common,
     input: { type: "text" as const, maxCodeUnits: maxText },
-    output: { type: "text" as const },
+    output: {
+      type: "text" as const,
+      ...(recipe.kind === "script" &&
+        recipe.diagnostics && { diagnostics: recipe.diagnostics }),
+    },
   };
 }
 
@@ -158,6 +204,7 @@ export type Job =
       format: Format;
       quality: number;
       maxOutputKB?: number;
+      resize?: Resize;
     }
   | { kind: "script"; text: string; source: string }
   | { kind: "text"; text: string; steps: (typeof steps)[number][] };

@@ -14,6 +14,8 @@ The v1 index describes shared utilities only. It excludes recipe bodies. The `ex
 
 After building, run `npm run test:e2e -- tests/discovery.spec.ts`. The [fresh-client check](../tests/discovery.spec.ts) starts from inert HTML, matches three fixed queries without tool IDs, checks versioned evidence, then counts words, compares lists and converts a PNG to WebP offline. This measures deterministic integration coverage. Independent agent use and natural-language selection remain untested.
 
+Discovery also links to `links.integrity`, a short JSON guide to the SDK and manifest digests. The standalone manifest files are already normalized. Hashing arbitrary pretty-printed JSON directly can produce a different digest.
+
 ### Download one manifest
 
 Requesting a specific manifest or public page can reveal your tool choice to the host. The default web app bundles all shared tools and uses local navigation. To avoid a tool-specific request in another client, use `links.catalog` and select locally.
@@ -45,15 +47,25 @@ Create a portable image package or read the fragment from a link. Both calls are
 ```js
 import { imageRecipe, parseImageRecipe, run } from "./sdk.js";
 
-const { hash } = imageRecipe("jpeg", 200); // #/image/v1/jpeg/200
+const { hash } = imageRecipe("jpeg", 100, {
+  resize: { width: 400, height: 500, mode: "pad" },
+}); // #/image/v2/jpeg/100/auto/400x500/pad
 const link = new URL(hash, siteRoot); // e.g. https://alijasin.github.io/couldya/
 const { tool } = parseImageRecipe(link.hash);
 const blob = await run(tool, { file });
 ```
 
-The v1 fragment accepts only `jpeg` or `webp` and an integer from 1 to 20,000 in decimal KB. It cannot carry user code, labels, credentials or filenames. Construct links from a clean site root. Anyone with the URL can see the settings, including in browser history. The recipient can edit a copy. Opening a link never executes, saves, lists or submits a package. Only separately reviewed registry entries enter discovery, the catalog and the sitemap.
+The SDK emits the original v1 link for JPEG or WebP with a file cap and no other options. V2 adds PNG, optional caps, quality and resize options. Build links with the SDK from a clean site root. Both versions reject unrecognized fields. Anyone with the URL can see the settings, including in browser history. Opening a link never executes, saves, lists or submits a package. Only separately reviewed registry entries enter discovery, the catalog and the sitemap.
 
-Image manifests can set `recipe.maxOutputKB`. This is a hard output limit even if the caller changes the format or quality. Without it, encoding takes one pass. With it, the worker tries the requested quality first, then searches lower integer settings for JPEG or WebP if needed. Links start at 100. PNG gets one attempt. A fitting output has at most `maxOutputKB * 1000` bytes at the original decoded dimensions. A miss rejects the run. The search makes at most nine attempts within the existing deadline. Encoders vary by browser, so quality is best effort. The CLI and MCP adapter still handle text only.
+`imageRecipe(format, limitKB?, { resize?, quality? })` creates a manifest and a canonical fragment. Use `undefined` for no cap. The optional `recipe.resize` object accepts integer width and height from 1 to 16,384 px, with at most 25 million pixels. Omit it to preserve the original dimensions.
+
+| Mode | Output |
+| --- | --- |
+| `fit` | Fit inside the bounding box without enlarging or cropping. |
+| `pad` | Exact size. Center the whole picture with white padding, scaling up if needed. |
+| `crop` | Exact size. Supply integer `x` and `y` from 0 to 100 to position the crop along the excess axis. Use 50 for both to center. |
+
+The worker resizes before encoding. The optional `recipe.maxOutputKB` is a hard limit of 1–20,000 decimal KB. A miss rejects the run. JPEG and WebP try the requested quality (1–100) first, then search lower settings when capped. Defaults are 100 with a cap and 90 without. PNG always takes one attempt and has no quality option in the link. The worker makes at most nine attempts within its deadline. Encoders vary by browser. The CLI and MCP adapter still handle text only.
 
 ## Local MCP
 
@@ -129,6 +141,7 @@ Once the module and catalog are loaded, execution works offline. A client fetchi
 | `describeTool(tool)` | Validate a manifest and return the metadata used in discovery. The registry adds page and manifest URLs and the manifest hash. |
 | `verifyManifest(entry, json)` | Return a promise for the validated tool matching a discovery entry. Performs no network or storage operations. |
 | `packageSchema()` | Produce the structural JSON Schema. Use the parser for the final byte limit, normalization and semantic checks. |
+| `getDiagnostic(tool, result, input)` | For a text result, return the matching declared diagnostic or null. Script manifests can declare exact messages in `recipe.diagnostics` with an optional JSON syntax hint. Browser clients may append parser coordinates without quoting input. |
 | `createCatalog({version: 1, tools}, options?)` | Validate all manifests and reject duplicate shared IDs. Read-only unless given a storage provider. |
 | `catalog.list()`, `catalog.get(id)`, `catalog.isShared(id)` | Discover utilities, retrieve a manifest or check its origin. Unknown lookups throw. |
 | `catalog.search({query, input})` | Return matching manifests in catalog order. Both fields are optional. Use `"text"` for text and script recipes or `"image"` for image recipes. |

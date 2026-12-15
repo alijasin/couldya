@@ -52,11 +52,24 @@ const discovery = {
     examples: "./examples.json",
     quality: "./quality.json",
     client: "./example.html",
+    integrity: "./integrity.json",
   },
   sdkSha256,
   tools: entries,
 };
 writeFileSync(new URL("discovery.json", api), JSON.stringify(discovery) + "\n");
+writeFileSync(
+  new URL("integrity.json", api),
+  JSON.stringify({
+    algorithm: "SHA-256",
+    encoding: "lowercase hexadecimal",
+    sdkSha256: "Hash the exact sdk.js bytes.",
+    manifestSha256:
+      "Hash UTF-8 bytes of JSON.stringify(validateTool(tool)). The published individual manifest already contains exactly those bytes. Do not hash a re-formatted copy.",
+    verification:
+      "Use verifyManifest(entry, raw) to check a selection. Reject mismatches and refresh discovery. Evidence must match the ID, version, manifest, SDK and runner. A matching digest does not identify a publisher.",
+  }) + "\n",
+);
 // Unchecked builds must never carry evidence over from an earlier run.
 writeFileSync(new URL("quality.json", api), "null\n");
 writeFileSync(

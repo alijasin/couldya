@@ -27,6 +27,7 @@ function prepare(tool: Tool, input: Input): Job {
       format,
       quality,
       maxOutputKB: recipe.maxOutputKB,
+      resize: recipe.resize,
     };
   }
   if (

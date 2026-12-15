@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describeTool, validateTool } from "@couldya/protocol";
 import { imageRecipe, parseImageRecipe } from "../packages/sdk/imageRecipe.ts";
 import { encodeImage } from "../packages/engine/encode.ts";
+import { imageLayout } from "../packages/engine/geometry.ts";
 import { manifestSha256 } from "../packages/sdk/catalog.ts";
 
 test("recipe links round-trip only a version, encoder and whole decimal KB limit", async () => {
@@ -41,6 +42,69 @@ test("recipe links round-trip only a version, encoder and whole decimal KB limit
   ]) {
     assert.throws(() => parseImageRecipe("#/image/" + path), /Invalid/);
   }
+});
+
+test("v2 settings survive sharing and cannot request unbounded canvases or hidden fields", () => {
+  for (const recipe of [
+    imageRecipe("png"),
+    imageRecipe("jpeg", 100, {
+      resize: { width: 400, height: 500, mode: "pad" },
+    }),
+    imageRecipe("webp", undefined, {
+      quality: 75,
+      resize: { width: 16384, height: 1, mode: "fit" },
+    }),
+    imageRecipe("webp", 20000, {
+      quality: 100,
+      resize: { width: 5000, height: 5000, mode: "crop", x: 100, y: 0 },
+    }),
+  ]) {
+    assert.deepEqual(parseImageRecipe(recipe.hash), recipe);
+    assert.deepEqual(describeTool(recipe.tool).output.resize, recipe.resize);
+  }
+  for (const suffix of [
+    "png/any/90/original",
+    "jpeg/any/auto/0x10/fit",
+    "webp/any/auto/16385x1/pad",
+    "jpeg/100/auto/5001x5000/pad",
+    "jpeg/any/auto/10x20/crop/1/101",
+    "webp/1/auto/10x20/crop",
+    "png/12/auto/10x20/fit/0/0",
+    "jpeg/10/auto/original",
+    "jpeg/any/auto/1x2/pad?file=test",
+    "webp/any/auto/10x5/stretch",
+  ])
+    assert.throws(() => parseImageRecipe("#/image/v2/" + suffix));
+  const { tool } = imageRecipe("png", 5);
+  assert.throws(() =>
+    validateTool({
+      ...tool,
+      recipe: {
+        ...tool.recipe,
+        resize: { width: 9999, height: 9999, mode: "pad" },
+      },
+    }),
+  );
+});
+
+test("preserve aspect ratio across portrait and landscape, including very narrow boxes", () => {
+  const fit = imageLayout(1200, 600, { mode: "fit", width: 400, height: 500 });
+  assert.deepEqual([fit.width, fit.height], [400, 200]);
+  const small = imageLayout(10, 20, { mode: "fit", width: 400, height: 500 });
+  assert.deepEqual([small.width, small.height], [10, 20]);
+  const thin = imageLayout(1000, 1, { mode: "fit", width: 1, height: 1 });
+  assert.deepEqual([thin.width, thin.height], [1, 1]);
+  const bottom = imageLayout(400, 800, {
+    mode: "crop",
+    width: 200,
+    height: 200,
+    x: 50,
+    y: 100,
+  });
+  assert.deepEqual(
+    [bottom.sx, bottom.sy, bottom.sw, bottom.sh],
+    [0, 400, 400, 400],
+  );
 });
 
 test("cap is inclusive, search bounded and target misses fail closed", async () => {

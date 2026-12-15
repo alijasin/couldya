@@ -56,6 +56,9 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 
 - [x] Generate strict image recipes, settings-only links and portable packages with the public SDK.
 - [x] Measure output bytes, preserve dimensions and report a missed target. Allow remixing without changing the original link.
+- [x] Add optional dimensions, proportional fit, white padding, custom crops, optional file caps, quality controls and PNG output. Test the exported package and v1 links offline.
+- [x] Address the first agent trials. Keep the browser URL synchronized, separate JSON errors from copyable output and expose manifest verification instructions in discovery.
+- [ ] Design explicit local file selection for image MCP use without granting broad filesystem access.
 - [ ] Check physical phone sharing and remixing in both directions. Try a large camera photo and a target too small to meet.
 
 ## v0.9 — Distribution and evidence

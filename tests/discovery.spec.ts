@@ -78,6 +78,11 @@ test("discover three tasks from HTML before loading code, then run offline", asy
   }
   expect((await discover(new URL(link("client")))).href).toBe(indexURL.href);
   const json = async (name: string) => (await request.get(link(name))).json();
+  const integrity = await json("integrity");
+  expect(integrity.algorithm).toBe("SHA-256");
+  expect(integrity.manifestSha256).toContain(
+    "JSON.stringify(validateTool(tool))",
+  );
   const schema = await json("schema");
   expect(schema.properties.permissions.maxItems).toBe(0);
   const examples = await json("examples");

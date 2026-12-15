@@ -1,12 +1,26 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, Copy, Pencil, Play } from "lucide-react";
-import { imageRecipe, parseImageRecipe } from "@couldya/sdk";
+import { imageRecipe, parseImageRecipe, type Resize } from "@couldya/sdk";
 import { ImagePicker, Result, useExecution } from "./Runner";
 import { PackageLink, PrivacyBadge } from "./ui";
 
 type Recipe = ReturnType<typeof imageRecipe>;
+type Props = { home: URL; syncRecipe: (hash: string, push: boolean) => void };
+type Mode = "original" | Resize["mode"];
+const modes = {
+  original: "Keep original dimensions",
+  fit: "Fit inside a box",
+  pad: "Exact size · White padding",
+  crop: "Exact size · Crop",
+};
+const hints = {
+  original: "Keep the original width and height.",
+  fit: "Shrink to fit both limits. Smaller images stay at their original size.",
+  pad: "Keep the entire picture. White margins fill the frame.",
+  crop: "Fill the frame without stretching. Adjust which part of the picture to keep.",
+};
 
-export function ImageStudio({ page, home }: { page: string; home: URL }) {
+export function ImageStudio({ page, ...props }: Props & { page: string }) {
   let initial: Recipe | undefined;
   const shared = page !== "#/image";
   if (shared) {
@@ -23,11 +37,21 @@ export function ImageStudio({ page, home }: { page: string; home: URL }) {
       );
     }
   }
-  return <Editor home={home} initial={initial} />;
+  return <Editor {...props} initial={initial} />;
 }
 
-function Editor({ home, initial }: { home: URL; initial?: Recipe }) {
+function Editor({ home, initial, syncRecipe }: Props & { initial?: Recipe }) {
   const [editing, setEditing] = useState(!initial);
+  const [limited, setLimited] = useState(
+    !initial || initial.limitKB !== undefined,
+  );
+  const resize = initial?.resize;
+  const [mode, setMode] = useState<Mode>(resize?.mode ?? "original");
+  const [width, setWidth] = useState(String(resize?.width ?? 400));
+  const [height, setHeight] = useState(String(resize?.height ?? 500));
+  const [x, setX] = useState(resize?.mode === "crop" ? resize.x : 50);
+  const [y, setY] = useState(resize?.mode === "crop" ? resize.y : 50);
+  const [quality, setQuality] = useState(initial?.quality);
   const [limit, setLimit] = useState(String(initial?.limitKB ?? 200));
   const [format, setFormat] = useState<Recipe["format"]>(
     initial?.format ?? "jpeg",
@@ -35,8 +59,35 @@ function Editor({ home, initial }: { home: URL; initial?: Recipe }) {
   const [file, setFile] = useState<File>();
   const { busy, result, error, clear, execute } = useExecution();
   let recipe: Recipe | undefined;
-  if (/^[1-9]\d{0,4}$/.test(limit) && Number(limit) <= 20000)
-    recipe = imageRecipe(format, Number(limit));
+  const badSize =
+    limited && (!/^[1-9]\d{0,4}$/.test(limit) || Number(limit) > 20000);
+  const badDimensions =
+    mode !== "original" &&
+    ([width, height].some(
+      (v) => !/^[1-9]\d{0,4}$/.test(v) || Number(v) > 16384,
+    ) ||
+      Number(width) * Number(height) > 25_000_000);
+  const dimensions = { width: Number(width), height: Number(height) };
+  if (!badSize && !badDimensions) {
+    recipe = imageRecipe(format, limited ? Number(limit) : undefined, {
+      quality: format === "png" ? undefined : quality,
+      resize:
+        mode === "original"
+          ? undefined
+          : mode === "crop"
+            ? { ...dimensions, mode, x, y }
+            : { ...dimensions, mode },
+    });
+  }
+  // Give a remix one history entry. Later edits update it in place.
+  const changed = useRef(false);
+  const hash = recipe?.hash ?? "#/image";
+  useLayoutEffect(() => {
+    if (!editing || (initial && !changed.current && hash === initial.hash))
+      return;
+    syncRecipe(hash, !!initial && !changed.current);
+    changed.current = true;
+  }, [hash, editing, initial?.hash, syncRecipe]);
   return (
     <main className="wrap">
       <a className="back" href="#/">
@@ -52,7 +103,9 @@ function Editor({ home, initial }: { home: URL; initial?: Recipe }) {
               : initial?.tool.name}
           </h1>
           <p>
-            Keep the original dimensions. Adjust quality to fit the file size.
+            {editing
+              ? "Set the output rules once. Reuse them with any photo."
+              : initial?.tool.description}
           </p>
         </div>
       </div>
@@ -64,18 +117,6 @@ function Editor({ home, initial }: { home: URL; initial?: Recipe }) {
               <>
                 <div className="settings">
                   <label>
-                    Maximum size (KB)
-                    <input
-                      className="limit"
-                      type="text"
-                      inputMode="numeric"
-                      value={limit}
-                      aria-invalid={!recipe}
-                      aria-describedby="size-hint"
-                      onChange={(e) => setLimit(e.target.value)}
-                    />
-                  </label>
-                  <label>
                     Output format
                     <select
                       value={format}
@@ -85,20 +126,155 @@ function Editor({ home, initial }: { home: URL; initial?: Recipe }) {
                     >
                       <option value="jpeg">JPEG</option>
                       <option value="webp">WebP</option>
+                      <option value="png">PNG</option>
                     </select>
                   </label>
+                  {limited && (
+                    <label>
+                      Maximum size (KB)
+                      <input
+                        className="limit"
+                        type="text"
+                        inputMode="numeric"
+                        value={limit}
+                        aria-invalid={badSize}
+                        aria-describedby="size-hint"
+                        onChange={(e) => setLimit(e.target.value)}
+                      />
+                    </label>
+                  )}
                 </div>
-                <small id="size-hint">
-                  1 KB = 1,000 bytes. Images are never cropped or resized.
-                </small>
-                {!recipe && (
+                <label className="toggle">
+                  <input
+                    type="checkbox"
+                    checked={limited}
+                    onChange={(e) => setLimited(e.target.checked)}
+                  />
+                  Limit file size
+                </label>
+                {limited && (
+                  <small id="size-hint">
+                    1 KB = 1,000 bytes.{" "}
+                    {format === "png"
+                      ? "PNG is lossless. If it’s too large, try smaller dimensions."
+                      : "Quality drops only as needed to meet the limit."}
+                  </small>
+                )}
+                {badSize && (
                   <p role="alert">Enter a whole number from 1 to 20,000 KB.</p>
+                )}
+                <label>
+                  Dimensions
+                  <select
+                    value={mode}
+                    onChange={(e) => setMode(e.target.value as Mode)}
+                  >
+                    {Object.entries(modes).map(([v, label]) => (
+                      <option key={v} value={v}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {mode !== "original" && (
+                  <div className="settings">
+                    <label>
+                      Width (px)
+                      <input
+                        className="limit"
+                        inputMode="numeric"
+                        value={width}
+                        aria-invalid={badDimensions}
+                        onChange={(e) => setWidth(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      Height (px)
+                      <input
+                        className="limit"
+                        inputMode="numeric"
+                        value={height}
+                        aria-invalid={badDimensions}
+                        onChange={(e) => setHeight(e.target.value)}
+                      />
+                    </label>
+                  </div>
+                )}
+                {badDimensions ? (
+                  <p role="alert">
+                    Enter whole dimensions from 1 to 16,384 px, up to 25
+                    megapixels total.
+                  </p>
+                ) : (
+                  <small>{hints[mode]}</small>
+                )}
+                {mode === "crop" && (
+                  <div className="settings">
+                    <label>
+                      Left to right · {x}%
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        value={x}
+                        onChange={(e) => setX(Number(e.target.value))}
+                      />
+                    </label>
+                    <label>
+                      Top to bottom · {y}%
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        value={y}
+                        onChange={(e) => setY(Number(e.target.value))}
+                      />
+                    </label>
+                  </div>
+                )}
+                {format !== "png" && (
+                  <>
+                    <label className="toggle">
+                      <input
+                        type="checkbox"
+                        checked={quality !== undefined}
+                        onChange={(e) =>
+                          setQuality(e.target.checked ? 90 : undefined)
+                        }
+                      />
+                      {limited ? "Set maximum quality" : "Set quality"}
+                    </label>
+                    {quality !== undefined && (
+                      <label>
+                        Quality · {quality}%
+                        <input
+                          type="range"
+                          min="1"
+                          max="100"
+                          value={quality}
+                          onChange={(e) => setQuality(Number(e.target.value))}
+                        />
+                      </label>
+                    )}
+                  </>
                 )}
               </>
             ) : (
-              <button className="button" onClick={() => setEditing(true)}>
-                <Pencil size={16} /> Remix recipe
-              </button>
+              <>
+                {mode === "crop" && (
+                  <small>
+                    Crop position · {x}% from left, {y}% from top
+                  </small>
+                )}
+                {quality !== undefined && (
+                  <small>
+                    {limited ? "Maximum quality" : "Quality"} · {quality}%
+                  </small>
+                )}
+                <button className="button" onClick={() => setEditing(true)}>
+                  <Pencil size={16} /> Remix recipe
+                </button>
+              </>
             )}
             <ImagePicker
               file={file}
@@ -110,7 +286,8 @@ function Editor({ home, initial }: { home: URL; initial?: Recipe }) {
             <small>
               Still images only.{" "}
               {format === "jpeg" && "JPEG puts transparent areas on white. "}
-              Metadata may be removed.
+              Source EXIF and GPS tags aren’t copied. Check the picture itself
+              before sharing.
             </small>
             <button
               className="button primary"
@@ -118,17 +295,15 @@ function Editor({ home, initial }: { home: URL; initial?: Recipe }) {
               onClick={() => recipe && file && execute(recipe.tool, { file })}
             >
               <Play size={16} />
-              {busy ? "Compressing…" : "Compress image"}
+              {busy ? "Working…" : limited ? "Compress image" : "Convert image"}
             </button>
           </fieldset>
           {error && <p role="alert">{error}</p>}
           {result instanceof Blob && file && recipe && (
-            <>
-              <p role="status">
-                {result.size.toLocaleString()} bytes · Within {limit} KB
-              </p>
+            <div role="status">
+              {limited && <p>Within {limit} KB</p>}
               <Result blob={result} name={file.name} />
-            </>
+            </div>
           )}
         </section>
         <aside>
@@ -145,7 +320,7 @@ function Editor({ home, initial }: { home: URL; initial?: Recipe }) {
                 url={new URL(recipe.hash, home).href}
               />
             ) : (
-              <p>Choose a valid size to share.</p>
+              <p>Check your settings to share.</p>
             )}
             <hr />
             <h3>Unlisted</h3>

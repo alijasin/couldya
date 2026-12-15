@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Download, Play, X, Copy } from "lucide-react";
 import {
   maxText,
+  getDiagnostic,
   run,
   sampleImage,
   type Input,
@@ -13,6 +14,7 @@ import examples from "@couldya/registry/examples";
 
 export function Result({ blob, name }: { blob: Blob; name: string }) {
   const [url, setUrl] = useState("");
+  const [dimensions, setDimensions] = useState("");
   useEffect(() => {
     const u = URL.createObjectURL(blob);
     setUrl(u);
@@ -20,7 +22,20 @@ export function Result({ blob, name }: { blob: Blob; name: string }) {
   }, [blob]);
   return (
     <div className="result">
-      {url && <img src={url} alt="Converted preview" />}
+      {url && (
+        <img
+          src={url}
+          alt="Converted preview"
+          onLoad={({ currentTarget: img }) =>
+            setDimensions(img.naturalWidth + " × " + img.naturalHeight + " px")
+          }
+        />
+      )}
+      {dimensions && (
+        <small className="measure">
+          {dimensions} · {blob.size.toLocaleString()} bytes
+        </small>
+      )}
       <a
         download={name.replace(/\.[^.]*$/, "") + "." + blob.type.split("/")[1]}
         className="button primary"
@@ -86,7 +101,14 @@ export function useExecution() {
     setBusy(true);
     try {
       const output = await run(tool, input, { signal: controller.signal });
-      if (!controller.signal.aborted) setResult(output);
+      if (!controller.signal.aborted) {
+        const diagnostic =
+          typeof output === "string" &&
+          "text" in input &&
+          getDiagnostic(tool, output, input.text);
+        if (diagnostic) setError(diagnostic);
+        else setResult(output);
+      }
     } catch (error) {
       if (!controller.signal.aborted) setError(message(error));
     } finally {
@@ -223,8 +245,17 @@ export function Runner({ tool, shared }: { tool: Tool; shared: boolean }) {
                 </label>
               )}
             </div>
-            {r.maxOutputKB && (
-              <strong>Up to {r.maxOutputKB} KB · Original dimensions</strong>
+            {(r.maxOutputKB || r.resize) && (
+              <strong>
+                {r.maxOutputKB && "Up to " + r.maxOutputKB + " KB · "}
+                {r.resize
+                  ? r.resize.width +
+                    " × " +
+                    r.resize.height +
+                    " px · " +
+                    r.resize.mode
+                  : "Original dimensions"}
+              </strong>
             )}
             <small>
               Still images only. JPEG uses a white background. Metadata may be

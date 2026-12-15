@@ -103,6 +103,18 @@ test.describe("phone SDK example", () => {
     await expect(output).toBeEmpty();
     await picker.selectOption("json-minifier");
     await expect(input).toHaveValue(draft);
+    await input.fill('[\n  "synthetic"  123]');
+    await run.tap();
+    const alert = page.getByRole("alert");
+    await expect(alert).toContainText("line 2, column");
+    await expect(alert).not.toContainText("synthetic");
+    await expect(output).toBeEmpty();
+    await input.fill('"Invalid JSON. Enter one complete JSON value."');
+    await expect(alert).toHaveCount(0);
+    await run.tap();
+    await expect(output).toHaveText(
+      '"Invalid JSON. Enter one complete JSON value."',
+    );
     await picker.selectOption("word-counter");
     await expect(input).toHaveValue("");
   });

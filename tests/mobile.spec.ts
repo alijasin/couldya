@@ -49,8 +49,13 @@ test("find the JSON minifier offline and correct a syntax error on a phone", asy
   const run = page.getByRole("button", { name: "Run utility" });
   await input.fill('["synthetic",]');
   await run.tap();
-  await expect(output).toHaveValue(
+  await expect(page.getByRole("alert")).toContainText(
     "Invalid JSON. Enter one complete JSON value.",
+  );
+  await expect(page.getByRole("alert")).not.toContainText("synthetic");
+  await expect(output).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Copy output" })).toHaveCount(
+    0,
   );
   await input.fill('[ "two  spaces", 1.20e-5, 9007199254740993 ]');
   await expect(output).toHaveCount(0);

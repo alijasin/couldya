@@ -6,6 +6,7 @@ export async function encodeImage(
   format: Format,
   quality: number,
   maxOutputKB?: number,
+  resized = false,
 ) {
   async function encode(q: number) {
     const type = "image/" + format;
@@ -45,8 +46,11 @@ export async function encodeImage(
   throw Error(
     "Couldn’t fit this image within " +
       maxOutputKB +
-      " KB at its original dimensions. Try " +
+      (resized
+        ? " KB at the chosen dimensions. "
+        : " KB at its original dimensions. ") +
+      "The smallest attempt was " +
       Math.ceil(smallest / 1000) +
-      " KB or another format.",
+      " KB. Try smaller dimensions or a different format.",
   );
 }

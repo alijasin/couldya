@@ -56,11 +56,13 @@
       disabled
     ></textarea>
     <button disabled>Run locally</button>
+    <p role="alert" hidden></p>
     <h2>Output</h2>
     <pre role="status">Loading catalog…</pre>
   </main>
   <script type="module">
-    import { createCatalog, run } from "./sdk.js";
+    import { createCatalog, getDiagnostic, run } from "./sdk.js";
+    const diagnostic = document.querySelector('[role="alert"]');
     const picker = document.querySelector("select");
     const input = document.querySelector("textarea");
     const output = document.querySelector("pre");
@@ -69,6 +71,8 @@
     let active;
     function invalidate() {
       active?.abort();
+      diagnostic.hidden = true;
+      diagnostic.textContent = "";
       output.textContent = "";
       button.disabled = false;
     }
@@ -100,17 +104,21 @@
         drafts.set(picker.value, input.value);
       };
       button.onclick = async () => {
+        invalidate();
         active = new AbortController();
         const { signal } = active;
         button.disabled = true;
         output.textContent = "Running…";
         try {
-          const result = await run(
-            catalog.get(picker.value),
-            { text: input.value },
-            { signal },
-          );
-          if (!signal.aborted) output.textContent = result;
+          const tool = catalog.get(picker.value);
+          const result = await run(tool, { text: input.value }, { signal });
+          if (signal.aborted) return;
+          const error = getDiagnostic(tool, result, input.value);
+          if (error) {
+            output.textContent = "";
+            diagnostic.textContent = error;
+            diagnostic.hidden = false;
+          } else output.textContent = result;
         } catch (error) {
           if (!signal.aborted) output.textContent = error.message;
         } finally {

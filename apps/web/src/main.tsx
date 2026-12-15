@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState, useRef, useCallback } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowLeft,
@@ -47,7 +47,18 @@ function route() {
 }
 
 function App() {
-  const [page, setPage] = useState(route);
+  const [{ page, visit }, setPage] = useState(() => ({
+    page: route(),
+    visit: 0,
+  }));
+  const lastUrl = useRef(location.href);
+  const syncRecipe = useCallback((hash: string, push: boolean) => {
+    const url = new URL(hash, home);
+    if (location.href === url.href) return;
+    if (push) history.pushState(null, "", url);
+    else history.replaceState(null, "", url);
+    lastUrl.current = location.href;
+  }, []);
   const [draft, setDraft] = useState<Tool>();
   const [error, setError] = useState("");
   const [local, setLocal] = useState<Tool[]>([]);
@@ -62,9 +73,8 @@ function App() {
   }
   useEffect(() => {
     refresh();
-    let lastUrl = location.href;
     const change = () => {
-      if (lastUrl === location.href) return;
+      if (lastUrl.current === location.href) return;
       // Leave a permanent page via the usual hash routes without a reload.
       if (
         landing &&
@@ -72,8 +82,9 @@ function App() {
         location.pathname !== home.pathname
       )
         history.replaceState(null, "", new URL(location.hash, home));
-      lastUrl = location.href;
-      setPage(route());
+      lastUrl.current = location.href;
+      const next = route();
+      setPage(({ visit }) => ({ page: next, visit: visit + 1 }));
       setDraft(undefined);
       setError("");
       window.scrollTo(0, 0);
@@ -191,7 +202,12 @@ function App() {
     return (
       <>
         {header}
-        <ImageStudio key={page} page={page} home={home} />
+        <ImageStudio
+          key={visit}
+          page={page}
+          home={home}
+          syncRecipe={syncRecipe}
+        />
         {footer}
       </>
     );
@@ -398,8 +414,8 @@ function App() {
               <div>
                 <h2>Create an image recipe</h2>
                 <p>
-                  Set a size limit and share a reusable link. Your photo stays
-                  on this device.
+                  Choose dimensions, format and file size. Share a reusable
+                  link. Your photo stays on this device.
                 </p>
               </div>
               <ArrowRight />

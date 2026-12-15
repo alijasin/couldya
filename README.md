@@ -10,11 +10,13 @@ Try [Compare lists](https://alijasin.github.io/couldya/tools/compare-lists/), [W
 
 ## Share an image recipe
 
-Open **Publisher → Create an image recipe**. Pick JPEG or WebP and a maximum file size, then choose **Copy recipe link**. You can do this without selecting a photo. Send the link to someone who can reach the same site. A localhost link only works on a machine serving the app at that address.
+Open **Publisher → Create an image recipe**. Choose JPEG, WebP or PNG. Keep the original dimensions, fit within a box, or choose exact dimensions with adjustable cropping or white padding. All modes preserve the aspect ratio. Set an optional maximum file size (1 KB = 1,000 bytes).
 
-The recipient selects their own image and taps **Compress image**. Couldya keeps its dimensions and checks the encoded file against the limit (1 KB = 1,000 bytes). If the encoder misses the target, try a higher limit or another format. **Remix recipe** creates a new link when you change the settings. **Download package** saves a portable copy for the local publisher.
+For a CV photo, choose **JPEG → Exact size · White padding**, enter **400 × 500** and set the limit to **100 KB**. Choose **Copy recipe link**. You can do this without selecting a photo. Send the link to someone who can reach the same site. A localhost link only works on a machine serving the app at that address.
 
-The link contains only the recipe version, format and size limit. Anyone who has it can reuse it. Sharing doesn’t put a recipe in the public catalog, search or sitemap. See the [SDK example](docs/protocol.md#image-recipes).
+The recipient chooses their own image and runs the recipe. Check the preview, output dimensions and byte count before downloading. Padding fills the empty edges and transparent areas. It cannot replace a photographed background. PNG is lossless, so a small file limit may require smaller dimensions or a different format.
+
+**Remix recipe** updates the address bar and share link as you edit. Back returns to the original. **Download package** saves a portable copy for the local publisher. The link contains settings only. Anyone with it can reuse them. Sharing doesn’t put a recipe in the public catalog, search or sitemap. See the [SDK example](docs/protocol.md#image-recipes).
 
 For exploratory testing, use the [manual agent trials](evals/README.md). Printing a brief launches no agents. GitHub Actions runs the deterministic checks on its own.
 
@@ -48,7 +50,7 @@ Only the first list contains `pear`, only the second contains `plum`, and both c
 
 Open [JSON minifier](https://alijasin.github.io/couldya/tools/json-minifier/) and paste one JSON value. The [package](registry/json-minifier.couldya.json) checks syntax, then removes only spaces, tabs and line breaks outside strings. It keeps duplicate keys in order, preserves escapes and leaves numbers such as `9007199254740993` and `12.50` exactly as written.
 
-Malformed input returns the plain text `Invalid JSON. Enter one complete JSON value.` without quoting your input. See [CLI checks](docs/protocol.md#local-cli) for how to handle this result in a pipeline.
+The web app shows malformed JSON as an error with a location when available. Starting with JSON minifier 1.0.1, clients can detect this diagnostic from the manifest. Refresh a saved manifest pin after reviewing the update. The CLI still returns the plain text `Invalid JSON. Enter one complete JSON value.` without quoting your input. See [CLI checks](docs/protocol.md#local-cli) for handling it in a pipeline.
 
 ## Connect a local agent with MCP
 
