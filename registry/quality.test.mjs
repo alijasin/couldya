@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import test from "node:test";
-import { chromium } from "@playwright/test";
+import { openOfflineBrowser } from "../scripts/offline-browser.mjs";
 import { reportSchema } from "@couldya/protocol";
 import { fixtures } from "./fixtures.mjs";
 
@@ -21,28 +21,8 @@ test(
     const sdkSha256 = createHash("sha256").update(sdk).digest("hex");
     assert.equal(registry.sdkSha256, sdkSha256);
 
-    const channel =
-      process.env.BROWSER_CHANNEL ||
-      (process.platform === "win32" ? "msedge" : undefined);
-    const browser = await chromium.launch({ channel });
+    const { browser, page, channel } = await openOfflineBrowser(sdk);
     t.after(() => browser.close());
-    const page = await browser.newPage();
-    // Serve the exact release bytes from memory. No live server or user input.
-    await page.route("**/*", (route) => {
-      switch (route.request().url()) {
-        case "http://localhost/":
-          return route.fulfill({
-            contentType: "text/html",
-            body: "<!doctype html><title>Checks</title>",
-          });
-        case "http://localhost/sdk.js":
-          return route.fulfill({ contentType: "text/javascript", body: sdk });
-        default:
-          return route.abort();
-      }
-    });
-    await page.goto("http://localhost/");
-    await page.context().setOffline(true);
     const evidence = await page.evaluate(
       async ({ registry, fixtures }) => {
         const sdk = await import("/sdk.js");

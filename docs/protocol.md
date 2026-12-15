@@ -38,6 +38,18 @@ async function loadSelected(indexURL, index, entry) {
 
 The helper checks the normalized SHA-256 digest and the complete v1 entry, including ID, version, permissions, ordered formats, limits and relative paths. Reordered JSON object keys and formatting whitespace are accepted. A mismatch rejects the promise. Refresh the index and review the new selection before retrying. Verification requires Web Crypto and does not authenticate the publisher or run the package.
 
+## Local CLI
+
+The [command-line client](../apps/cli/couldya.mjs) uses the local production build in `dist/api/v1/`. It requires Node.js 24, the project's installed development dependencies and Playwright Chromium or Edge. On Windows the default browser is Edge. Follow the [build instructions](../README.md#verify-and-build) after installing dependencies with `npm ci`.
+
+1. Parse stdout from `node apps/cli/couldya.mjs list` as an array of discovery entries. The CLI lists only shared text inputs and outputs with empty permissions.
+2. After authorization, invoke `node apps/cli/couldya.mjs run <id>` with the selected ID. Pipe UTF-8 text to stdin and close the stream. Empty input is valid. For Compare lists, separate two lists with a blank line.
+3. Check the exit status before consuming stdout. A successful call returns plain text without an added newline. Do not execute returned text as shell commands.
+
+The CLI checks the SDK digest before importing the SDK in an offline browser. It then requires `verifyManifest` and matching `catalog.quality` evidence before sending text to `run`. Only use artifacts built from a reviewed checkout. A party able to replace the entire build can also replace its hashes. The CLI starts no server and saves no inputs, outputs or browser profile for reuse.
+
+After building, `npm run test:e2e -- tests/cli.spec.ts` exercises the commands with synthetic input and a disposable copy of the build for mismatch tests.
+
 ## Try it
 
 Open the [plain HTML client](https://alijasin.github.io/couldya/api/v1/example.html) or read its [source](example.html). The same SDK powers the [React app](../apps/web). To use it on your own origin, copy these public files into a directory and serve it over HTTPS or localhost.

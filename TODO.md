@@ -40,6 +40,8 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 
 - [x] Publish a compact discovery index and test three deterministic tasks from a fresh browser client, including offline execution.
 - [x] Let clients fetch just the selected manifest and verify it against the discovery entry before execution.
+- [x] Run reviewed shared text tools from a [local CLI](apps/cli/couldya.mjs) with bounded input and the offline browser SDK.
+- [ ] Let an agent pin a selected manifest digest between CLI discovery and execution. Reject changed packages before consuming input.
 - [ ] Test independent agent discovery on three concrete tasks. Compare setup, time and successful outputs against local alternatives.
 - [ ] Define a local MCP adapter that preserves explicit execution, worker limits and per-tool permissions.
 

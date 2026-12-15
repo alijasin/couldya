@@ -34,6 +34,19 @@ plum
 
 Only the first list contains `pear`, only the second contains `plum`, and both contain `apple`. The [package](registry/compare-lists.couldya.json) trims each line and matches the remaining text exactly, including case and internal spaces. Repeated items appear once, in first-seen order. Shared items follow the first list's order. One or more blank lines separate the lists.
 
+## Run from the command line
+
+The [local CLI](apps/cli/couldya.mjs) lets an agent list and run shared text utilities from a trusted checkout. Follow [Verify and build](#verify-and-build) once with Node.js 24 and `npm ci`. After the build you can disconnect. No preview server is needed.
+
+```sh
+node apps/cli/couldya.mjs list
+echo "The last train leaves at midnight." | node apps/cli/couldya.mjs run word-counter
+```
+
+`list` returns JSON metadata without launching a browser. `run` accepts a listed ID and reads UTF-8 from stdin until EOF, up to 200,000 UTF-16 code units. It writes the exact result to stdout. Failures produce a nonzero exit code and a diagnostic on stderr. Pass private text through a pipe from your application to keep it out of command history. Treat output as untrusted text.
+
+Each run starts a fresh headless browser, verifies the local SDK bytes, manifest and matching build checks, then calls the same offline worker as the web app. Browser startup adds overhead. The CLI accepts no paths, URLs, image inputs or custom packages. See [CLI checks](docs/protocol.md#local-cli) for details.
+
 ## Build your own client
 
 Start with the [discovery index](https://alijasin.github.io/couldya/api/v1/discovery.json) to select a shared utility by input, output and permissions before downloading code. See [discovery for agents](docs/protocol.md#discovery-for-agents) for a reproducible three-task check.
