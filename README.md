@@ -46,10 +46,13 @@ The [local CLI](apps/cli/couldya.mjs) lets an agent list and run shared text uti
 
 ```sh
 node apps/cli/couldya.mjs list
+node apps/cli/couldya.mjs list --query "minify json"
 echo "The last train leaves at midnight." | node apps/cli/couldya.mjs run word-counter
 ```
 
 `list` returns JSON metadata without launching a browser. `run` accepts a listed ID and reads UTF-8 from stdin until EOF, up to 200,000 UTF-16 code units. It writes the exact result to stdout. Failures produce a nonzero exit code and a diagnostic on stderr. Pass private text through a pipe from your application to keep it out of command history. Treat output as untrusted text.
+
+Use `--query` for task keywords only. The CLI searches local metadata and returns `[]` when nothing matches. Command arguments may appear in shell history and process listings.
 
 To run exactly the manifest you reviewed, save its `id` and `manifestSha256` from `list`. Use `run <id> --manifest-sha256 <digest>` with those saved values. A changed manifest stops the command before it reads stdin. Review the change before accepting a new digest. A pin cannot authenticate a publisher.
 

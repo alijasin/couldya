@@ -16,6 +16,7 @@ export {
 export { run } from "@couldya/engine";
 export {
   createCatalog,
+  searchMetadata,
   runnerBuild,
   manifestSha256,
   verifyManifest,

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { DiscoveryEntry } from "@couldya/sdk";
 
 const site = process.env.COULDYA_URL ?? "/";
 
@@ -10,7 +11,18 @@ test("standalone SDK searches metadata and includes local text recipes", async (
     const url = new URL("./sdk.js", location.href).href;
     const sdk: typeof import("@couldya/sdk") = await import(url);
     const data = await (await fetch("./catalog.json")).json();
+    const index: { tools: DiscoveryEntry[] } = await (
+      await fetch("./discovery.json")
+    ).json();
     const catalog = sdk.createCatalog(data, { storage: () => sessionStorage });
+    const parity = ["minify JSON", "TIME\tword-counter", ".*", " "].map(
+      (query) => ({
+        discovery: sdk
+          .searchMetadata(index.tools, query)
+          .map((entry) => entry.id),
+        catalog: catalog.search({ query }).map((tool) => tool.id),
+      }),
+    );
     const local = sdk.validateTool({
       schema: 1,
       id: "local-sort",
@@ -24,6 +36,7 @@ test("standalone SDK searches metadata and includes local text recipes", async (
     const ids = (options: import("@couldya/sdk").CatalogSearch) =>
       catalog.search(options).map((tool) => tool.id);
     const results = {
+      parity,
       local: ids({ query: "  ROWS\tlocal-sort  alphabet", input: "text" }),
       script: ids({ query: "TIME word-counter", input: "text" }),
       image: ids({ query: "png", input: "image" }),
@@ -36,6 +49,9 @@ test("standalone SDK searches metadata and includes local text recipes", async (
     catalog.removeLocal(local);
     return { ...results, removed: ids({ query: "local-sort" }) };
   });
+  for (const { discovery, catalog } of found.parity)
+    expect(discovery).toEqual(catalog);
+  expect(found.parity[0].discovery).toEqual(["json-minifier"]);
   expect(found.local).toEqual(["local-sort"]);
   expect(found.script).toEqual(["word-counter"]);
   expect(found.image).toContain("image-converter");

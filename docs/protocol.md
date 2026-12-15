@@ -42,7 +42,7 @@ The helper checks the normalized SHA-256 digest and the complete v1 entry, inclu
 
 The [command-line client](../apps/cli/couldya.mjs) uses the local production build in `dist/api/v1/`. It requires Node.js 24, the project's installed development dependencies and Playwright Chromium or Edge. On Windows the default browser is Edge. Follow the [build instructions](../README.md#verify-and-build) after installing dependencies with `npm ci`.
 
-1. Parse stdout from `node apps/cli/couldya.mjs list` as an array of discovery entries. The CLI lists only shared text inputs and outputs with empty permissions.
+1. Parse stdout from `node apps/cli/couldya.mjs list` as an array of discovery entries. The CLI lists only shared text inputs and outputs with empty permissions. Optionally add `--query "minify json"` to search just `discovery.json`. Zero matches return `[]`. Keep private input out of query arguments because shells can save them in command history.
 2. Save the selected entry's `id` and `manifestSha256` at approval time. Invoke `node apps/cli/couldya.mjs run <id> --manifest-sha256 <digest>` with those values as separate arguments. Pipe UTF-8 text to stdin and close the stream. Empty input is valid. For Compare lists, separate two lists with a blank line.
 3. Check the exit status before consuming stdout. A successful call returns plain text without an added newline. Do not execute returned text as shell commands.
 
@@ -97,6 +97,7 @@ Once the module and catalog are loaded, execution works offline. A client fetchi
 | `createCatalog({version: 1, tools}, options?)` | Validate all manifests and reject duplicate shared IDs. Read-only unless given a storage provider. |
 | `catalog.list()`, `catalog.get(id)`, `catalog.isShared(id)` | Discover utilities, retrieve a manifest or check its origin. Unknown lookups throw. |
 | `catalog.search({query, input})` | Return matching manifests in catalog order. Both fields are optional. Use `"text"` for text and script recipes or `"image"` for image recipes. |
+| `searchMetadata(entries, query)` | Filter discovery entries or manifests in order using the same term matching. Returns a new array of original entries. Verify the selected manifest separately before running it. |
 | `sampleImage()` | Create the example PNG locally. Returns a promise for a transparent 240 × 160 File with an orange circle. |
 | `run(tool, input, {signal}?)` | Return a promise for a string or Blob. Reject on invalid input, execution error, cancellation or timeout. Each call creates and terminates its own worker. |
 

@@ -58,9 +58,8 @@ test("select a shared text utility from JSON and pipe UTF-8 through the CLI", ()
 });
 
 test("a pinned JSON minifier preserves tokens at the input limit and reports malformed JSON", () => {
-  const entries: DiscoveryEntry[] = JSON.parse(invoke(["list"]).out);
-  const matches = entries.filter((entry) =>
-    /minify.*json/i.test(entry.description),
+  const matches: DiscoveryEntry[] = JSON.parse(
+    invoke(["list", "--query", "minify json"]).out,
   );
   expect(matches).toHaveLength(1);
   const { id, manifestSha256 } = matches[0];
@@ -88,6 +87,8 @@ test("reject unsupported commands and invalid stdin without echoing data", () =>
   const marker = "SYNTHETIC_PRIVATE_INPUT";
   const run = ["run", "word-counter"];
   for (const [args, input, reason] of [
+    [["list", "--query"], marker, /Usage/],
+    [["list", "--query", marker, "extra"], marker, /Usage/],
     [["run", "../" + marker], marker, /shared text/],
     [["run", "image-converter"], marker, /shared text/],
     [[...run, marker], marker, /Usage/],
@@ -120,21 +121,46 @@ const sdk = api + "sdk.js";
 const manifest = api + "manifests/word-counter.json";
 const quality = api + "quality.json";
 const discovery = api + "discovery.json";
-function copyBuild(cwd: string) {
-  const path = (file: string) => join(cwd, file);
-  for (const file of [
+function copyBuild(
+  cwd: string,
+  files = [
     cli,
     "scripts/offline-browser.mjs",
     discovery,
     sdk,
     manifest,
     quality,
-  ]) {
+  ],
+) {
+  const path = (file: string) => join(cwd, file);
+  for (const file of files) {
     mkdirSync(dirname(path(file)), { recursive: true });
     copyFileSync(file, path(file));
   }
   return path;
 }
+
+test("CLI queries need only discovery metadata and preserve the original entries", ({}, info) => {
+  const cwd = info.outputPath("metadata");
+  copyBuild(cwd, [cli, discovery]);
+  const all = invoke(["list"], "", cwd);
+  const entries: DiscoveryEntry[] = JSON.parse(all.out);
+  const search = (query: string) =>
+    invoke(["list", "--query", query], Buffer.from([0xff]), cwd, {
+      BROWSER_CHANNEL: "nonexistent",
+    });
+  expect(search("  ")).toEqual(all);
+  const counter = entries.find((entry) => entry.id === "word-counter");
+  expect(counter).toBeDefined();
+  expect(search(" TIME\tWord-Counter ")).toEqual({
+    code: 0,
+    out: JSON.stringify([counter]) + "\n",
+    err: "",
+  });
+  for (const query of [".*", "image-converter", "inWord", "minify reading"]) {
+    expect(search(query)).toEqual({ code: 0, out: "[]\n", err: "" });
+  }
+});
 
 test("a pin rejects stale selections before decoding stdin or launching a browser", ({}, info) => {
   const cwd = info.outputPath("checkout");

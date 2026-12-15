@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 const api = new URL("../../dist/api/v1/", import.meta.url);
 const usage = [
   "Usage",
-  "  node apps/cli/couldya.mjs list            List shared text utilities as JSON",
+  "  node apps/cli/couldya.mjs list [--query <terms>]",
+  "    Search shared text utilities and return discovery entries as JSON.",
   "  node apps/cli/couldya.mjs run <id> [--manifest-sha256 <digest>]",
   "    Pipe UTF-8 to stdin. To pin a utility, pass manifestSha256 from list.",
 ].join("\n");
@@ -104,7 +105,9 @@ async function execute(entry, sdkSha256, pin) {
 async function main(args) {
   const [command, id, flag, pin] = args;
   if (command === "--help" && args.length === 1) return usage + "\n";
-  const list = command === "list" && args.length === 1;
+  const list =
+    command === "list" &&
+    (args.length === 1 || (args.length === 3 && args[1] === "--query"));
   const run =
     command === "run" &&
     (args.length === 2 || (args.length === 4 && flag === "--manifest-sha256"));
@@ -126,7 +129,11 @@ async function main(args) {
       entry.output.type === "text" &&
       entry.permissions.length === 0,
   );
-  if (list) return JSON.stringify(tools) + "\n";
+  if (list) {
+    if (args.length === 1) return JSON.stringify(tools) + "\n";
+    const { searchMetadata } = await import("@couldya/sdk/catalog");
+    return JSON.stringify(searchMetadata(tools, args[2])) + "\n";
+  }
 
   const matches = tools.filter((entry) => entry.id === id);
   if (matches.length !== 1 || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(id))

@@ -73,6 +73,18 @@ export type CatalogSearch = {
   input?: "text" | "image";
 };
 
+/** Filter discovery entries or manifests in order, without loading recipes. */
+export function searchMetadata<
+  T extends Pick<Tool, "id" | "name" | "description">,
+>(entries: readonly T[], query = ""): T[] {
+  if (typeof query !== "string") throw Error("Expected a text query.");
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return entries.filter(({ name, id, description }) => {
+    const metadata = [name, id, description].join(" ").toLowerCase();
+    return terms.every((term) => metadata.includes(term));
+  });
+}
+
 export function createCatalog(
   data: unknown,
   options: { storage?: () => Storage } = {},
@@ -124,17 +136,11 @@ export function createCatalog(
     { query = "", input }: CatalogSearch = {},
     local = listLocal(),
   ) {
-    if (typeof query !== "string") throw Error("Expected a text query.");
     if (input !== undefined && input !== "text" && input !== "image")
       throw Error("Expected text or image input.");
-    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-    return list(local).filter((tool) => {
+    return searchMetadata(list(local), query).filter((tool) => {
       const type = tool.recipe.kind === "image" ? "image" : "text";
-      if (input && input !== type) return false;
-      const metadata = [tool.name, tool.id, tool.description]
-        .join(" ")
-        .toLowerCase();
-      return terms.every((term) => metadata.includes(term));
+      return !input || input === type;
     });
   }
   function get(id: string) {
