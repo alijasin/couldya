@@ -6,6 +6,7 @@ import { openOfflineBrowser } from "../scripts/offline-browser.mjs";
 import { reportSchema } from "@couldya/protocol";
 import { fixtures } from "./fixtures.mjs";
 
+import reviews from "./reviews.json" with { type: "json" };
 const api = new URL("./generated/api/v1/", import.meta.url);
 const target = new URL("quality.json", api);
 
@@ -24,7 +25,7 @@ test(
     const { browser, page, channel } = await openOfflineBrowser(sdk);
     t.after(() => browser.close());
     const evidence = await page.evaluate(
-      async ({ registry, fixtures }) => {
+      async ({ registry, fixtures, reviews }) => {
         const sdk = await import("/sdk.js");
         const catalog = sdk.createCatalog(registry);
         const results = [];
@@ -73,9 +74,31 @@ test(
             checks,
           });
         }
+        for (const { id, manifestSha256, tests } of reviews) {
+          const tool = catalog.get(id);
+          const checks = [];
+          for (const cases of [undefined, tests]) {
+            const report = await sdk.checkFunction(tool, cases);
+            if (report.manifestSha256 !== manifestSha256)
+              throw Error("Stale function review");
+            for (const { name, passed } of report.checks) {
+              if (!passed)
+                throw Error(id + " failed a " + report.origin + " check");
+              checks.push({
+                name: (cases ? "Review · " : "Author · ") + name,
+                passed,
+              });
+            }
+          }
+          results.push({ id, version: tool.version, manifestSha256, checks });
+        }
         return { results, runnerBuild: sdk.runnerBuild };
       },
-      { registry, fixtures },
+      { registry, fixtures, reviews },
+    );
+    assert.deepEqual(
+      evidence.results.map((r) => r.id).sort(),
+      registry.tools.map((t) => t.id).sort(),
     );
     const discovery = JSON.parse(
       readFileSync(new URL("discovery.json", api), "utf8"),

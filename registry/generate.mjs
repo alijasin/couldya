@@ -8,6 +8,8 @@ import {
 import { discoveryEntry, packageSchema, parsePackage } from "@couldya/protocol";
 import { createHash } from "node:crypto";
 import { runnerDigest } from "./runner-build.ts";
+import { reviewedListings } from "./review.mjs";
+import reviews from "./reviews.json" with { type: "json" };
 const root = new URL("./", import.meta.url);
 const api = new URL("./generated/api/v1/", root);
 const sdkSha256 = createHash("sha256")
@@ -22,9 +24,10 @@ const tools = readdirSync(root)
       throw Error("Mismatched ID in " + name);
     return tool;
   });
+const listings = await reviewedListings(tools, reviews);
 writeFileSync(
   new URL("catalog.json", api),
-  JSON.stringify({ version: 1, sdkSha256, tools }, null, 2) + "\n",
+  JSON.stringify({ version: 1, sdkSha256, tools, listings }, null, 2) + "\n",
 );
 mkdirSync(new URL("manifests/", api), { recursive: true });
 const entries = tools.map((tool) => {
@@ -56,6 +59,7 @@ const discovery = {
   },
   sdkSha256,
   tools: entries,
+  listings,
 };
 writeFileSync(new URL("discovery.json", api), JSON.stringify(discovery) + "\n");
 writeFileSync(
@@ -80,4 +84,16 @@ copyFileSync(
   new URL("../docs/example.html", root),
   new URL("example.html", api),
 );
-copyFileSync(new URL("examples.json", root), new URL("examples.json", api));
+const examples = new Map(
+  Object.entries(
+    JSON.parse(readFileSync(new URL("examples.json", root), "utf8")),
+  ),
+);
+for (const tool of tools) {
+  if (tool.recipe.kind === "function")
+    examples.set(tool.id, tool.recipe.examples[0]);
+}
+writeFileSync(
+  new URL("examples.json", api),
+  JSON.stringify(Object.fromEntries(examples), null, 2) + "\n",
+);

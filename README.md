@@ -12,9 +12,11 @@ Try [Compare lists](https://alijasin.github.io/couldya/tools/compare-lists/), [W
 
 Open [Couldya](https://alijasin.github.io/couldya/) and choose **Build a function**. Start with the [label sheet planner](registry/examples/label-planner.couldya.json). Review the code, choose **Check examples**, then try a different print run. To test a result yourself, select **Compare with my expected output**. The function never sees your expected answer.
 
-Choose **Edit package** to change the JSON or paste a new function. **Preview changes** builds its form without executing code. **Share → Copy function link** includes the entire package, including source and author examples. Use synthetic examples only. Anyone with the link can read it. Form entries, personal checks and results stay out of the link. If a chat app truncates a long link, send the downloaded package instead. Opening it does not run code or save a catalog entry.
+Choose **Edit package** to change the JSON or paste a new function. **Preview changes** builds its form without executing code. For drafts, **Share → Copy function link** includes the entire package, including source and author examples. Use synthetic examples only. Anyone with the link can read it. Form entries, personal checks and results stay out of the link. If a chat app truncates a long link, send the downloaded package instead. Opening it does not run code or save a catalog entry.
 
-Try the [two agent-created functions](evals/README.md#function-creation-trials) or read the [SDK guide](docs/protocol.md#portable-functions).
+Try [Volunteer groups](https://alijasin.github.io/couldya/tools/volunteer-groups/) or the [Floor tile box calculator](https://alijasin.github.io/couldya/tools/floor-tile-boxes/). Both came from [agent trials](evals/README.md#function-creation-trials). Copying a reviewed function link shares its short public page. Your settings stay on your device.
+
+To contribute one, choose **Request a public listing** on a draft. Follow the [GitHub review steps](CONTRIBUTING.md) or read the [SDK guide](docs/protocol.md#portable-functions).
 
 ## Share an image recipe
 
@@ -78,7 +80,7 @@ npm run setup:mcp -- --allow-run
 
 Setup builds and checks the local artifacts, then prints a configuration with absolute paths. Add the printed `couldya` entry to your client's MCP servers and reconnect. Setup leaves client settings unchanged. For clients with separate fields, use the printed command and argument list. After building, `node apps/mcp/config.mjs` prints the configuration again, with the same optional flag.
 
-For a new utility, try asking “Make a volunteer group allocator using `create_function`. Give me the link with two made-up examples.” The tool validates the package and returns an unlisted link. It cannot run new code. Review and test in the browser. The agent host sees the full package.
+For an existing function, try asking “Find a local way to split students into teams and give me its page.” To create one, try “Make a ten-group allocator using `create_function`. Give me the link with two made-up examples.” The tool validates the package and returns an unlisted link. It cannot run new code. Review and test in the browser. The agent host sees the full package.
 
 Try asking the connected agent to “Find a utility to minify JSON, inspect its checks, then run it on `[ 9007199254740993, 12.50 ]`.” Expect `[9007199254740993,12.50]`. The agent host can see the input and result. Use synthetic data when testing. See [MCP access and privacy](docs/protocol.md#local-mcp) for the approval model.
 

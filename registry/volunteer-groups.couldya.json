@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "id": "volunteer-groups",
+  "name": "Volunteer groups",
+  "version": "1.0.0",
+  "description": "Assign one name per line to groups in rotation. Skip blank lines and optionally keep only the first occurrence of each exact name.",
+  "permissions": [],
+  "recipe": {
+    "kind": "function",
+    "fields": [
+      {
+        "key": "names",
+        "label": "Volunteer names (one per line)",
+        "type": "text"
+      },
+      {
+        "key": "groups",
+        "label": "Number of groups",
+        "type": "choice",
+        "options": [
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8"
+        ]
+      },
+      {
+        "key": "dedupe",
+        "label": "Remove duplicate names (case-sensitive)",
+        "type": "boolean"
+      }
+    ],
+    "source": "let names = values.names.split(/\\r\\n?|\\n/).map(s => s.trim()).filter(Boolean);\nif (values.dedupe) names = [...new Set(names)];\nif (!names.length) return 'Enter at least one name.';\nconst groups = Array.from({length: Number(values.groups)}, () => []);\nnames.forEach((name, i) => groups[i % groups.length].push(name));\nreturn groups.map((group, i) => 'Group ' + (i + 1) + ': ' + (group.join(', ') || '(empty)')).join('\\n');",
+    "examples": [
+      {
+        "name": "Keep repeats and skip blank lines",
+        "values": {
+          "names": " Bea\n\nAri\nSol\nBea\nKai",
+          "groups": "3",
+          "dedupe": false
+        },
+        "expected": "Group 1: Bea, Bea\nGroup 2: Ari, Kai\nGroup 3: Sol"
+      },
+      {
+        "name": "Keep first occurrence in order",
+        "values": {
+          "names": "Sol\r\nBea\r\n Sol \r\nKai\r\nAri",
+          "groups": "2",
+          "dedupe": true
+        },
+        "expected": "Group 1: Sol, Kai\nGroup 2: Bea, Ari"
+      },
+      {
+        "name": "No volunteers yet",
+        "values": {
+          "names": "  \n ",
+          "groups": "8",
+          "dedupe": true
+        },
+        "expected": "Enter at least one name."
+      }
+    ]
+  }
+}

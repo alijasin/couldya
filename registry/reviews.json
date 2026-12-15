@@ -1,0 +1,58 @@
+[
+  {
+    "id": "volunteer-groups",
+    "manifestSha256": "fa2c9ea7771a8a34bcf073016690b65fd06a4fbc5b903175130ffa4ed7065e0a",
+    "keywords": ["teams","students","split","class"],
+    "credit": "Couldya agent trial · Volunteer organizer",
+    "consent": true,
+    "tests": [
+      {
+        "name": "Case-sensitive repeats across line endings",
+        "values": {
+          "names": " Jo \r\n\t\njo\nJo\nYu\n Max",
+          "groups": "2",
+          "dedupe": true
+        },
+        "expected": "Group 1: Jo, Yu\nGroup 2: jo, Max"
+      },
+      {
+        "name": "More groups than entries",
+        "values": {
+          "names": "A\nA",
+          "groups": "3",
+          "dedupe": false
+        },
+        "expected": "Group 1: A\nGroup 2: A\nGroup 3: (empty)"
+      }
+    ]
+  },
+  {
+    "id": "floor-tile-boxes",
+    "manifestSha256": "aaaeb4196276387bd80c7ba66bbde9e9ee578e09dbe71f3f8e0130b2247eed76",
+    "keywords": ["packs","tiles","room"],
+    "credit": "Couldya agent trial · Floor tile estimator",
+    "consent": true,
+    "tests": [
+      {
+        "name": "Exact decimal fit",
+        "values": {
+          "length": 2.1,
+          "width": 3,
+          "coverage": 1.26,
+          "waste": "0%"
+        },
+        "expected": "5 boxes"
+      },
+      {
+        "name": "Just beyond a full box",
+        "values": {
+          "length": 2.101,
+          "width": 3,
+          "coverage": 1.26,
+          "waste": "0%"
+        },
+        "expected": "6 boxes"
+      }
+    ]
+  }
+]

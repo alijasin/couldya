@@ -65,11 +65,11 @@ The SDK emits the original v1 link for JPEG or WebP with a file cap and no other
 | `pad` | Exact size. Center the whole picture with white padding, scaling up if needed. |
 | `crop` | Exact size. Supply integer `x` and `y` from 0 to 100 to position the crop along the excess axis. Use 50 for both to center. |
 
-The worker resizes before encoding. The optional `recipe.maxOutputKB` is a hard limit of 1–20,000 decimal KB. A miss rejects the run. JPEG and WebP try the requested quality (1–100) first, then search lower settings when capped. Defaults are 100 with a cap and 90 without. PNG always takes one attempt and has no quality option in the link. The worker makes at most nine attempts within its deadline. Encoders vary by browser. The CLI and MCP adapter still handle text only.
+The worker resizes before encoding. The optional `recipe.maxOutputKB` is a hard limit of 1–20,000 decimal KB. A miss rejects the run. JPEG and WebP try the requested quality (1–100) first, then search lower settings when capped. Defaults are 100 with a cap and 90 without. PNG always takes one attempt and has no quality option in the link. The worker makes at most nine attempts within its deadline. Encoders vary by browser. CLI and MCP execution support text utilities only.
 
 ## Portable functions
 
-A [function package](../registry/examples/label-planner.couldya.json) describes a form and its computation. The manifest uses schema 1 with empty permissions. A function is unlisted and unreviewed. Use it with the v0.9 browser SDK or later.
+A [function package](../registry/examples/label-planner.couldya.json) describes a form and its computation. The manifest uses schema 1 with empty permissions. New functions are unlisted and unreviewed. A [public listing](../CONTRIBUTING.md) requires separate approval. Use it with the v0.9 browser SDK or later.
 
 - `recipe.kind` is `"function"`. Declare 1–12 fields with distinct keys, a label and a type. Keys begin with a lowercase ASCII letter, then use letters, digits or underscores, up to 32 characters. Object prototype names are reserved.
 - `text` takes a string, `number` takes a finite number with optional inclusive `min` and `max`, `boolean` takes true or false and `choice` takes one exact string from 2–16 distinct `options`. Supply every key, without extras. String values together can use up to 200,000 UTF-16 code units.
@@ -112,8 +112,8 @@ Follow [setup](../README.md#connect-a-local-agent-with-mcp) to build the catalog
 | Tool | Arguments | Result |
 | --- | --- | --- |
 | `create_function` | `package` containing a complete function manifest | Unlisted `url`, `manifestSha256`, `listed: false` and `status: "unexecuted"`. No upload or execution. |
-| `search` | Optional `query` of up to 512 characters | Shared text entries, in order, and `runEnabled`. Omitting the query lists all. |
-| `inspect` | `id` from search | Verified metadata, execution conditions, manifest hash, `runEnabled` and `quality`. Missing or stale checks give `quality.status` of `unknown`. |
+| `search` | Optional `query` of up to 512 characters | Text utilities in `tools`, browser forms in `functions` and a `runEnabled` flag for text only. Omitting the query lists all. |
+| `inspect` | `id` from search | Verified manifest metadata, public `url`, execution conditions, manifest hash, `runEnabled` and `quality`. Forms add `listing`, a synthetic `example` and always return `runEnabled: false`. Missing or stale checks give `quality.status` of `unknown`. |
 | `run` | `id`, reviewed `manifestSha256` and `text` of up to 200,000 UTF-16 code units | Plain text and a structured result with `id`, `manifestSha256` and `text`. Check for protocol errors and `isError` first. |
 
 Creation, search and inspection start no browser or worker. The server generates links for the public Couldya site. Inspect the package and run examples in the browser or SDK. Passing `--allow-run` when starting the server grants that client execution access to the shared text utilities for the session. Use the host's approval controls for each call. The server has no confirmation UI. Only send approved data. A hash binds the selection to specific bytes and cannot establish user consent or publisher identity.
@@ -185,13 +185,15 @@ Once the module and catalog are loaded, execution works offline. A client fetchi
 | `catalog.list()`, `catalog.get(id)`, `catalog.isShared(id)` | Discover utilities, retrieve a manifest or check its origin. Unknown lookups throw. |
 | `catalog.search({query, input})` | Return matching manifests in catalog order. Both fields are optional. Use `"text"` for text and script recipes, `"image"` for images or `"form"` for functions. |
 | `qualityForBuild(tool, evidence, build)` | For a verified manifest, match evidence against the expected `runnerBuild` and `sdkSha256` from a trusted discovery index. Returns a promise for the checks or `null`. Browser catalogs use their embedded runner fingerprint. |
-| `searchMetadata(entries, query)` | Filter discovery entries or manifests in order using the same term matching. Returns a new array of original entries. Verify the selected manifest separately before running it. |
+| `searchMetadata(entries, query, listings?)` | Filter discovery entries or manifests in order using the same term matching. Returns a new array of original entries. Verify the selected manifest separately before running it. |
 | `sampleImage()` | Create the example PNG locally. Returns a promise for a transparent 240 × 160 File with an orange circle. |
 | `run(tool, input, {signal}?)` | Return a promise for a string or Blob. Reject on invalid input, execution error, cancellation or timeout. Each call creates and terminates its own worker. |
 
 Use `{text: "…"}` for text and script recipes. For functions pass `{values}` with the exact fields. For images pass `{file, format, quality}` with a browser File. Omitted format and quality default to the first declared format and package quality. See [limits and script behavior](../README.md#execution-limits).
 
-Search runs locally. Each whitespace-separated term must appear as a case-insensitive substring in the name, ID or description. Terms may match different fields. Empty queries match all utilities of the requested input type. Search ignores recipe source and leaves `list()` and `get(id)` unchanged.
+In v0.9.1 the catalog and discovery documents include a separate `listings` array with credit, ID, manifest SHA-256, optional keywords and optional `remixOf` parent ID and SHA-256. Match ID and digest before displaying credit. These editorial claims are separate from manifest verification. Form examples in `examples.json` contain `name`, `values` and `expected`.
+
+Search runs locally. Each whitespace-separated term must appear as a case-insensitive substring in the name, ID, description or reviewed keywords. Pass `index.listings` as the third argument to search discovery with the same keywords as the catalog. Terms may match different fields. Empty queries match all utilities of the requested input type. Search ignores recipe source and leaves `list()` and `get(id)` unchanged.
 
 To reproduce a public example, use `{text: example.text}` for a text input or `{file: await sampleImage(), format: example.format}` for an image. Import `sampleImage` from the same SDK. The `expected` field contains the exact text result or a description of the image result. Loading a sample never runs a package.
 

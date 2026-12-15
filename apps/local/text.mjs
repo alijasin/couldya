@@ -26,7 +26,20 @@ export function loadIndex() {
       entry.output.type === "text" &&
       entry.permissions.length === 0,
   );
+  const listings = index.listings ?? [];
+  const functions = index.tools.filter(
+    (entry) =>
+      entry.kind === "function" &&
+      entry.input.type === "form" &&
+      entry.output.type === "text" &&
+      entry.permissions.length === 0 &&
+      listings.some(
+        (l) => l.id === entry.id && l.manifestSha256 === entry.manifestSha256,
+      ),
+  );
   return {
+    functions,
+    listings,
     tools,
     execution: index.execution,
     sdkSha256: index.sdkSha256,

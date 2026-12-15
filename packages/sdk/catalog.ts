@@ -1,5 +1,7 @@
 import {
   discoveryEntry,
+  listingSchema,
+  type Listing,
   parsePackage,
   reportSchema,
   validateTool,
@@ -76,11 +78,14 @@ export type CatalogSearch = {
 /** Filter discovery entries or manifests in order, without loading recipes. */
 export function searchMetadata<
   T extends Pick<Tool, "id" | "name" | "description">,
->(entries: readonly T[], query = ""): T[] {
+>(entries: readonly T[], query = "", listings: readonly Listing[] = []): T[] {
   if (typeof query !== "string") throw Error("Expected a text query.");
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const keywords = new Map(listings.map((l) => [l.id, l.keywords?.join(" ")]));
   return entries.filter(({ name, id, description }) => {
-    const metadata = [name, id, description].join(" ").toLowerCase();
+    const metadata = [name, id, description, keywords.get(id)]
+      .join(" ")
+      .toLowerCase();
     return terms.every((term) => metadata.includes(term));
   });
 }
@@ -136,6 +141,8 @@ export function createCatalog(
     if (shared.has(tool.id)) throw Error("Duplicate utility ID: " + tool.id);
     shared.set(tool.id, tool);
   }
+  const listings =
+    "listings" in data ? listingSchema.array().parse(data.listings) : [];
   function storage() {
     if (!options.storage) throw Error("Local storage is not enabled.");
     return options.storage();
@@ -174,7 +181,11 @@ export function createCatalog(
       input !== "form"
     )
       throw Error("Expected text, image or form input.");
-    return searchMetadata(list(local), query).filter((tool) => {
+    return searchMetadata(
+      list(local),
+      query,
+      listings.filter((l) => shared.has(l.id)),
+    ).filter((tool) => {
       const type =
         tool.recipe.kind === "image"
           ? "image"

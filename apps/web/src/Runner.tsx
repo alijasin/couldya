@@ -138,7 +138,13 @@ export function Sample({
     <details className="sample">
       <summary>Try an example</summary>
       <p>Input</p>
-      <pre>{"text" in example ? example.text : example.input}</pre>
+      <pre>
+        {"values" in example
+          ? JSON.stringify(example.values, null, 2)
+          : "text" in example
+            ? example.text
+            : example.input}
+      </pre>
       <p>Expected output</p>
       <pre>{example.expected}</pre>
       {load && (

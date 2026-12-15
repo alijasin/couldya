@@ -50,13 +50,14 @@ function createServer(index, enabled) {
     "search",
     {
       description:
-        "Find local text utilities by keywords in their name, ID or description. Omit query to list all. Inspect a match before use.",
+        "Search before creating. Find text tools and reviewed browser functions by keywords in name, ID, description or reviewed keywords. Omit query to list all. Inspect a match for the shareable URL and checks.",
       inputSchema: input({ query: z.string().max(512).optional() }),
       annotations: readOnly,
     },
     guarded(({ query }) =>
       json({
         tools: searchMetadata(index.tools, query),
+        functions: searchMetadata(index.functions, query, index.listings),
         runEnabled: enabled,
       }),
     ),
@@ -66,18 +67,35 @@ function createServer(index, enabled) {
     "inspect",
     {
       description:
-        "Check a text utility's limits, permissions, fee, manifest pin and versioned build checks. Passing examples do not certify safety.",
+        "Check a text utility or browser function for limits, permissions, fee, manifest pin and versioned build checks. Passing examples do not certify safety.",
       inputSchema: input({ id }),
       annotations: readOnly,
     },
     guarded(async ({ id }) => {
-      const entry = select(index, id);
-      const { tool, evidence } = await prepare(index, id, entry.manifestSha256);
+      // Forms are discoverable here but stay outside the run allowlist.
+      const readable = {
+        ...index,
+        tools: [...index.tools, ...index.functions],
+      };
+      const entry = select(readable, id);
+      const { tool, evidence } = await prepare(
+        readable,
+        id,
+        entry.manifestSha256,
+      );
+      const form = entry.input.type === "form";
       const checks = await qualityForBuild(tool, evidence, index);
       return json({
         ...entry,
         execution: index.execution,
-        runEnabled: enabled,
+        url: "https://alijasin.github.io/couldya/tools/" + entry.id + "/",
+        ...(form && {
+          listing: index.listings.find(
+            (l) => l.id === id && l.manifestSha256 === entry.manifestSha256,
+          ),
+          example: tool.recipe.examples[0],
+        }),
+        runEnabled: enabled && !form,
         quality: checks
           ? { status: "passed", ...checks }
           : { status: "unknown" },

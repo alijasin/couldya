@@ -286,6 +286,23 @@ export function describeTool(value: Tool) {
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
 
+// Editorial metadata travels separately from the executable manifest.
+const identity = z.strictObject({
+  id: schema.shape.id,
+  manifestSha256: digest,
+});
+export const listingSchema = identity.extend({
+  credit: z
+    .string()
+    .trim()
+    .min(1)
+    .max(80)
+    .regex(/^[^\p{C}]+$/u),
+  remixOf: identity.optional(),
+  keywords: z.array(label(32)).max(8).optional(),
+});
+export type Listing = z.infer<typeof listingSchema>;
+
 // Keep the generator and clients on the same v1 paths and metadata.
 export function discoveryEntry(tool: Tool, manifestSha256: string) {
   const metadata = describeTool(tool);

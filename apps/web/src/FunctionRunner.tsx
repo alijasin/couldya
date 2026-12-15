@@ -9,20 +9,23 @@ import {
   validateValues,
   maxText,
   type Field,
+  type Listing,
   type FunctionTool,
   type Values,
 } from "@couldya/sdk";
 import { message, PrivacyBadge } from "./ui";
 
+import { Sample } from "./Runner";
+import examplesById from "@couldya/registry/examples";
 type Report = Awaited<ReturnType<typeof checkFunction>>;
-type Props = { tool: FunctionTool };
+type Props = { tool: FunctionTool; listing?: Listing };
 
 function controlValue(field: Field, input: Values[string]) {
   if (field.type !== "number") return input;
   return input === "" ? NaN : Number(input);
 }
 
-export function FunctionRunner({ tool }: Props) {
+export function FunctionRunner({ tool, listing }: Props) {
   const { fields, source, examples } = tool.recipe;
   const [values, setValues] = useState<Values>(() =>
     Object.fromEntries(
@@ -32,6 +35,7 @@ export function FunctionRunner({ tool }: Props) {
       ]),
     ),
   );
+  const [touched, setTouched] = useState(false);
   const [output, setOutput] = useState<string>();
   const [report, setReport] = useState<Report>();
   const [error, setError] = useState("");
@@ -80,8 +84,8 @@ export function FunctionRunner({ tool }: Props) {
     <div className="runner function-editor">
       <PrivacyBadge image={false} />
       <small className="unreviewed">
-        Unreviewed function. Check the code before running it and keep private
-        information out.
+        {listing ? "Reviewed function." : "Unreviewed function."} Check the code
+        before running it and keep private information out.
       </small>
       <details className="source">
         <summary>View function code</summary>
@@ -91,7 +95,27 @@ export function FunctionRunner({ tool }: Props) {
         </p>
         <pre>{source}</pre>
       </details>
-      <fieldset disabled={busy} onChange={clear}>
+      {listing && (
+        <Sample
+          example={examplesById[tool.id as keyof typeof examplesById]}
+          load={
+            busy || touched
+              ? undefined
+              : () => {
+                  clear();
+                  setValues(examples[0].values);
+                  setTouched(true);
+                }
+          }
+        />
+      )}
+      <fieldset
+        disabled={busy}
+        onChange={() => {
+          setTouched(true);
+          clear();
+        }}
+      >
         {fields.map((f) => {
           const update = (v: string | boolean) =>
             setValues({ ...values, [f.key]: v });
@@ -274,23 +298,51 @@ export function FunctionRunner({ tool }: Props) {
 export function FunctionActions({
   tool,
   home,
+  listing,
+  parent,
   edit,
-}: Props & { home: URL; edit: (t: FunctionTool) => void }) {
+}: Props & { home: URL; parent?: Listing; edit: (t: FunctionTool) => void }) {
   const initial = JSON.stringify(tool, null, 2);
   const [raw, setRaw] = useState(initial);
   const dirty = raw !== initial;
+  const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
   const [share, setShare] = useState("");
   const [status, setStatus] = useState("");
   return (
     <>
       <hr />
+      {listing && (
+        <div className="contribution">
+          <p>By {listing.credit}</p>
+          {listing.remixOf && (
+            <p>
+              Remixed from{" "}
+              <a href={"#/catalog/" + listing.remixOf.id}>
+                {listing.remixOf.id}
+              </a>
+            </p>
+          )}
+          <details>
+            <summary>Remix credit</summary>
+            <p>
+              Choose a new ID when editing. Include this parent ID and SHA-256
+              with your listing request.
+            </p>
+            <code>
+              {listing.id} · {listing.manifestSha256}
+            </code>
+          </details>
+        </div>
+      )}
       <h3 id="share-function" tabIndex={-1}>
         Share this function
       </h3>
       <p>
-        Anyone with the link can read the code, fields and examples. Check them
-        for private information. Your form entries and results stay out of it.
+        {listing
+          ? "Share the public page for this reviewed function."
+          : "Anyone with the link can read the code, fields and examples. Check them for private information."}{" "}
+        Your form entries and results stay out of it.
       </p>
       {dirty && (
         <p>
@@ -302,7 +354,10 @@ export function FunctionActions({
         className="button"
         disabled={dirty}
         onClick={async () => {
-          const url = new URL(createFunction(tool).hash, home).href;
+          const url = new URL(
+            listing ? "tools/" + listing.id + "/" : createFunction(tool).hash,
+            home,
+          ).href;
           setShare(url);
           try {
             await navigator.clipboard.writeText(url);
@@ -327,6 +382,49 @@ export function FunctionActions({
           <small role="status">{status}</small>
         </>
       )}
+      {!listing && (
+        <details className="function-source contribution">
+          <summary>Request a public listing</summary>
+          <p>
+            Download the previewed package above. Submit it in a public GitHub
+            pull request with your credit and synthetic examples. Maintainers
+            review it before indexing.
+          </p>
+          {parent && (
+            <p>
+              Credit the original in your request. Use a new ID for a remix.
+              <br />
+              <code>
+                {parent.id} · {parent.manifestSha256}
+              </code>
+            </p>
+          )}
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={consent}
+              disabled={dirty}
+              onChange={(e) => setConsent(e.target.checked)}
+            />
+            I want to share this package publicly under MIT. I checked the code
+            and examples for private data.
+          </label>
+          {consent && !dirty && (
+            <a
+              className="button"
+              rel="noreferrer"
+              target="_blank"
+              href="https://github.com/alijasin/couldya/blob/master/CONTRIBUTING.md"
+            >
+              View submission steps on GitHub
+            </a>
+          )}
+          <small>
+            Nothing is sent automatically. Your GitHub account and pull request
+            will be public even if the request is declined.
+          </small>
+        </details>
+      )}
       <details className="function-source" id="function-source">
         <summary>Edit package</summary>
         <p>
@@ -339,6 +437,7 @@ export function FunctionActions({
           value={raw}
           onChange={(e) => {
             setRaw(e.target.value);
+            setConsent(false);
             setError("");
           }}
           spellCheck={false}

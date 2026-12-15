@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "id": "floor-tile-boxes",
+  "name": "Floor tile box calculator",
+  "version": "1.0.0",
+  "description": "Estimate whole boxes for a rectangular floor, including waste. Enter measurements with up to three decimal places.",
+  "permissions": [],
+  "recipe": {
+    "kind": "function",
+    "fields": [
+      {
+        "key": "length",
+        "label": "Room length (m)",
+        "type": "number",
+        "min": 0.001,
+        "max": 1000
+      },
+      {
+        "key": "width",
+        "label": "Room width (m)",
+        "type": "number",
+        "min": 0.001,
+        "max": 1000
+      },
+      {
+        "key": "coverage",
+        "label": "Coverage per box (square metres)",
+        "type": "number",
+        "min": 0.001,
+        "max": 1000
+      },
+      {
+        "key": "waste",
+        "label": "Extra for cuts and waste",
+        "type": "choice",
+        "options": [
+          "0%",
+          "5%",
+          "10%",
+          "15%",
+          "20%"
+        ]
+      }
+    ],
+    "source": "const dims = [values.length, values.width, values.coverage];\nconst units = dims.map(x => Math.round(x * 1000));\nif (units.some((u,i) => u / 1000 !== dims[i])) return 'Use up to three decimal places.';\nconst [l,w,c] = units;\nconst n = Math.ceil(l * w * (100 + parseInt(values.waste, 10)) / (100000 * c));\nreturn n === 1 ? '1 box' : n + ' boxes';",
+    "examples": [
+      {
+        "name": "Exact fit with waste",
+        "values": {
+          "length": 4,
+          "width": 3,
+          "coverage": 1.32,
+          "waste": "10%"
+        },
+        "expected": "10 boxes"
+      },
+      {
+        "name": "Round up a partial box",
+        "values": {
+          "length": 4.5,
+          "width": 3,
+          "coverage": 1.44,
+          "waste": "15%"
+        },
+        "expected": "11 boxes"
+      },
+      {
+        "name": "Small alcove",
+        "values": {
+          "length": 1.2,
+          "width": 0.8,
+          "coverage": 1,
+          "waste": "0%"
+        },
+        "expected": "1 box"
+      }
+    ]
+  }
+}

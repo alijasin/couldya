@@ -70,11 +70,12 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 - [ ] Check whether chat clients preserve long links and whether recipients can recover with a downloaded package.
 
 - [ ] Find two recurring tasks outside image conversion and test whether a second person reuses the settings. Record the current alternative and where sharing helps.
-- [ ] Document a separate listing request through GitHub, including attribution and handling near-duplicates.
+- [x] Support [public listing requests](CONTRIBUTING.md), attribution, pinned remix parents and independent checks. Replay discovery through MCP.
+- [ ] Observe a real contributor following the GitHub process. Check whether a second person finds the listing using their own words and completes the task.
 - [ ] Accept an outcome as a test case independently of an implementation. Start with a shared size, dimensions and format check for image recipes.
 
 - [ ] Record baseline search results for task queries without the brand name. Include “minify JSON without losing large integers” and “compare two lists offline”.
-- [ ] Generate a static homepage with direct utility links and an agent setup link. Test navigation without JavaScript and verify sitemap coverage.
+- [x] Generate a static homepage with direct utility links and an agent setup link. Test navigation without JavaScript and verify sitemap coverage.
 - [ ] Give each utility page an example that demonstrates why someone would choose it. Check crawler access, indexing and search visibility separately.
 - [ ] Prepare GitHub, npm and MCP Registry listings. Track each public URL and test the path from listing to first run on a clean machine.
 

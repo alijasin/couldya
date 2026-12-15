@@ -50,6 +50,15 @@ test.describe("indexable shared pages", () => {
     expect(urls).toEqual(
       tools.map((tool) => canonical + "tools/" + tool.id + "/"),
     );
+    await page.goto(site);
+    await expect(
+      page.getByRole("link", { name: "Connect an agent" }),
+    ).toBeVisible();
+    for (const tool of tools) {
+      await expect(
+        page.getByRole("link", { name: tool.name, exact: true }),
+      ).toHaveAttribute("href", "./tools/" + tool.id + "/");
+    }
     for (const tool of tools) {
       const path = "tools/" + tool.id + "/";
       const response = await page.goto(site + path);
@@ -86,7 +95,12 @@ for (const id of Object.keys(examples)) {
       await context.setOffline(true);
       await page.getByText("Try an example").click();
       await page.getByRole("button", { name: "Load example" }).click();
-      if (example.text) {
+      if (example.values) {
+        const output = page.getByLabel("Output", { exact: true });
+        await expect(output).toHaveCount(0);
+        await page.getByRole("button", { name: "Run function" }).click();
+        await expect(output).toHaveValue(example.expected);
+      } else if (example.text) {
         await expect(page.getByLabel("Input text")).toHaveValue(example.text);
         await expect(page.getByLabel("Output")).toHaveCount(0);
         await page.getByRole("button", { name: "Run utility" }).click();

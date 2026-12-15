@@ -217,3 +217,65 @@ test("standalone SDK checks independent fixtures with exact provenance and enfor
   ]);
   expect(result.cancelled).toBe(true);
 });
+
+test("listing opt-in stays separate from unlisted previews, form values and edits", async ({
+  page,
+  context,
+  request,
+}) => {
+  const id = "volunteer-groups";
+  const pkg = await (
+    await request.get(site + "api/v1/manifests/" + id + ".json")
+  ).json();
+  const pin = await manifestSha256(pkg);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto(site + "tools/" + id + "/");
+  await expect(page.getByText(/By Couldya agent trial/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "5 tests passed" }),
+  ).toBeVisible();
+  await page.getByLabel(/Volunteer names/).fill(secret);
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().startsWith("http")) requests.push(r.url());
+  });
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Copy function link" }).click();
+  const base = new URL("../../", page.url());
+  await expect(page.getByLabel("Function link")).toHaveValue(
+    new URL("tools/" + id + "/", base).href,
+  );
+  await page.getByRole("button", { name: "Edit package" }).click();
+  await page
+    .getByLabel("Package JSON")
+    .fill(JSON.stringify({ ...pkg, id: "new-groups" }));
+  await page.getByRole("button", { name: "Preview changes" }).click();
+  await page.getByText("Request a public listing").click();
+  await expect(page.getByText(new RegExp(pin))).toBeVisible();
+  const guide = page.getByRole("link", { name: /submission steps/ });
+  await expect(guide).toHaveCount(0);
+  await page.getByLabel(/I want to share/).check();
+  await expect(guide).toHaveAttribute(
+    "href",
+    "https://github.com/alijasin/couldya/blob/master/CONTRIBUTING.md",
+  );
+  await expect(
+    page.getByRole("button", { name: "Test results unknown" }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+  await page.getByRole("button", { name: "Edit package" }).click();
+  await page.getByLabel("Package JSON").fill(JSON.stringify(pkg));
+  await expect(guide).toHaveCount(0);
+  await page.evaluate(
+    (hash) => (location.hash = hash),
+    createFunction(pkg).hash,
+  );
+  await expect(page.getByText(/Unreviewed function/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Test results unknown" }),
+  ).toBeVisible();
+  await expect(page.getByLabel(/Volunteer names/)).toHaveValue("");
+  expect(requests).toEqual([]);
+});

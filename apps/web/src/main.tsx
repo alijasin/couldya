@@ -20,6 +20,7 @@ import {
   parsePackage,
   validateTool,
   type CatalogSearch,
+  type Listing,
   type Tool,
 } from "@couldya/sdk";
 import { Badge, Examples, FileZone, message, PackageLink } from "./ui";
@@ -64,6 +65,7 @@ function App() {
     else history.replaceState(null, "", url);
     lastUrl.current = location.href;
   }, []);
+  const [remix, setRemix] = useState<Listing>();
   const [edited, setDraft] = useState<Tool>();
   const incoming = useMemo(() => {
     if (!page.startsWith("#/function")) return;
@@ -127,7 +129,8 @@ function App() {
   const identical =
     previous && JSON.stringify(previous) === JSON.stringify(draft);
   const locked = previous && store.isShared(previous.id);
-  function preview(t: Tool) {
+  function preview(t: Tool, parent?: Listing) {
+    setRemix(parent);
     if (catalog || incoming) {
       history.pushState(null, "", new URL("#/", home));
       lastUrl.current = location.href;
@@ -157,6 +160,9 @@ function App() {
     }
   }
   const isShared = current && store.isShared(current.id);
+  const listing = isShared
+    ? registry.listings.find((l) => l.id === current.id)
+    : undefined;
   const title = image
     ? "Image recipe"
     : tool
@@ -168,8 +174,9 @@ function App() {
         : "Publish a utility";
   useEffect(() => {
     document.title =
-      (custom ? "Local function" : (tool?.name ?? title)) + " · Couldya";
-  }, [title, tool, custom]);
+      (custom && !listing ? "Local function" : (tool?.name ?? title)) +
+      " · Couldya";
+  }, [title, tool, custom, listing]);
   const header = (
     <header>
       <div className="wrap">
@@ -320,7 +327,11 @@ function App() {
                 </div>
               )}
               {isFunction(tool) ? (
-                <FunctionRunner key={JSON.stringify(tool)} tool={tool} />
+                <FunctionRunner
+                  key={visit + JSON.stringify(tool)}
+                  tool={tool}
+                  listing={listing}
+                />
               ) : (
                 <Runner
                   key={JSON.stringify(tool)}
@@ -338,7 +349,11 @@ function App() {
                   </a>
                 )}
                 {(!current || custom) && (
-                  <Scorecard catalog={store} tool={tool} />
+                  <Scorecard
+                    catalog={store}
+                    tool={tool}
+                    unlisted={custom && !isShared}
+                  />
                 )}
                 <hr />
                 {current ? (
@@ -384,10 +399,14 @@ function App() {
                 <PackageLink tool={tool} />
                 {isFunction(tool) && (
                   <FunctionActions
-                    key={JSON.stringify(tool)}
+                    key={visit + JSON.stringify(tool)}
                     tool={tool}
                     home={home}
-                    edit={preview}
+                    listing={listing}
+                    parent={edited ? remix : undefined}
+                    edit={(next) =>
+                      preview(next, listing ?? (edited ? remix : undefined))
+                    }
                   />
                 )}
                 {current && !isShared && (

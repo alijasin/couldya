@@ -4,7 +4,7 @@ Build once. Run locally. Share the result.
 
 Our [founding principles](PHILOSOPHY.md) apply throughout. The [demo](https://alijasin.github.io/couldya/) is open for early testing. Our [to-do list](TODO.md) tracks current work and feedback. Later milestones describe our direction, with less certainty further out.
 
-**Current milestone — v0.9, create and reuse functions.** Can someone turn a task the host never anticipated into a working utility that another person can inspect, check and reuse? Keep unlisted packages separate from the four reviewed tools in the [catalog](https://alijasin.github.io/couldya/#/catalog). The physical phone trial from v0.8 remains open.
+**Current milestone — v0.9, create and reuse functions.** Can someone turn a task the host never anticipated into a working utility that another person can inspect, check and reuse? Keep unlisted packages separate from the reviewed tools in the [catalog](https://alijasin.github.io/couldya/#/catalog). The physical phone trial from v0.8 remains open.
 
 ## v0.1–0.6 — Shipped
 
@@ -43,7 +43,7 @@ In v0.9.0, [two agents](evals/README.md#function-creation-trials) generated unli
 
 Test the same idea on recurring tasks drawn from real requests. Record who needed the result, how they did it before and whether anyone reused the settings. A successful conversion alone tells us little about demand for sharing.
 
-Let contributors propose a public listing through GitHub. Require a reproducible example and check the claimed outcome against independent fixtures. Group solutions by task. Give credit for reusable tests as well as implementations. Keep author history, measured results and recommendations separate.
+v0.9.1 adds [public listing requests](CONTRIBUTING.md), independent checks and discovery through MCP. In a [connected trial](evals/README.md#reuse-trial-in-v091), two fresh agents reused earlier contributions and one created a new function. Group solutions by task. Give credit for reusable tests as well as implementations. Keep author history, measured results and recommendations separate.
 
 Make the homepage useful without JavaScript. Link directly to each utility and show what it solves, a working example, privacy limits and a path to the SDK or MCP setup. Start with specific tasks such as minifying JSON without rounding large integers.
 

@@ -11,18 +11,23 @@ test("standalone SDK searches metadata and includes local text recipes", async (
     const url = new URL("./sdk.js", location.href).href;
     const sdk: typeof import("@couldya/sdk") = await import(url);
     const data = await (await fetch("./catalog.json")).json();
-    const index: { tools: DiscoveryEntry[] } = await (
-      await fetch("./discovery.json")
-    ).json();
+    const index: {
+      tools: DiscoveryEntry[];
+      listings: import("@couldya/sdk").Listing[];
+    } = await (await fetch("./discovery.json")).json();
     const catalog = sdk.createCatalog(data, { storage: () => sessionStorage });
-    const parity = ["minify JSON", "TIME\tword-counter", ".*", " "].map(
-      (query) => ({
-        discovery: sdk
-          .searchMetadata(index.tools, query)
-          .map((entry) => entry.id),
-        catalog: catalog.search({ query }).map((tool) => tool.id),
-      }),
-    );
+    const parity = [
+      "minify JSON",
+      "TIME\tword-counter",
+      ".*",
+      " ",
+      "split teams",
+    ].map((query) => ({
+      discovery: sdk
+        .searchMetadata(index.tools, query, index.listings)
+        .map((entry) => entry.id),
+      catalog: catalog.search({ query }).map((tool) => tool.id),
+    }));
     const local = sdk.validateTool({
       schema: 1,
       id: "local-sort",
@@ -52,6 +57,7 @@ test("standalone SDK searches metadata and includes local text recipes", async (
   for (const { discovery, catalog } of found.parity)
     expect(discovery).toEqual(catalog);
   expect(found.parity[0].discovery).toEqual(["json-minifier"]);
+  expect(found.parity.at(-1)?.discovery).toEqual(["volunteer-groups"]);
   expect(found.local).toEqual(["local-sort"]);
   expect(found.script).toEqual(["word-counter"]);
   expect(found.image).toContain("image-converter");

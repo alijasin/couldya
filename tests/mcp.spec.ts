@@ -335,3 +335,56 @@ test("agents can create unlisted form links without execution, and a recipient c
     "nonexistent",
   );
 });
+
+test("agents can find reviewed forms and hand off a public URL, even with text run enabled forms cannot run", async () => {
+  await session(
+    true,
+    async (client) => {
+      const teams = await client.callTool({
+        name: "search",
+        arguments: { query: "teams" },
+      });
+      expect(teams.structuredContent).toMatchObject({
+        functions: [{ id: "volunteer-groups" }],
+      });
+      const result = await client.callTool({
+        name: "search",
+        arguments: { query: "floor tile" },
+      });
+      const { functions, tools } = result.structuredContent as SearchResult & {
+        functions: DiscoveryEntry[];
+      };
+      expect(tools).toEqual([]);
+      expect(functions).toHaveLength(1);
+      const [{ id, manifestSha256 }] = functions;
+      expect(id).toBe("floor-tile-boxes");
+      const info = await client.callTool({
+        name: "inspect",
+        arguments: { id },
+      });
+      expect(info.structuredContent).toMatchObject({
+        url: "https://alijasin.github.io/couldya/tools/" + id + "/",
+        runEnabled: false,
+        listing: { id, manifestSha256, credit: expect.any(String) },
+        example: examples[id],
+        quality: {
+          status: "passed",
+          manifestSha256,
+          checks: expect.arrayContaining([
+            { name: expect.stringMatching(/^Author/), passed: true },
+            { name: expect.stringMatching(/^Review/), passed: true },
+          ]),
+        },
+      });
+      expect(info.structuredContent).not.toHaveProperty("recipe");
+      const response = await client.callTool({
+        name: "run",
+        arguments: { id, manifestSha256, text: marker },
+      });
+      expect(response.isError).toBe(true);
+      expect(JSON.stringify(response.content)).toContain("shared text utility");
+    },
+    process.cwd(),
+    "nonexistent",
+  );
+});

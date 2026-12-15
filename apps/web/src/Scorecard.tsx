@@ -12,15 +12,42 @@ import evidence from "@couldya/registry/quality";
 type Catalog = ReturnType<typeof createCatalog>;
 type Result = Awaited<ReturnType<Catalog["quality"]>>;
 
-export function Scorecard({ tool, catalog }: { tool: Tool; catalog: Catalog }) {
+export function Scorecard({
+  tool,
+  catalog,
+  unlisted,
+}: {
+  tool: Tool;
+  catalog: Catalog;
+  unlisted?: boolean;
+}) {
   // Changing even one field must discard the previous dialog and its evidence.
-  return <Report key={JSON.stringify(tool)} tool={tool} catalog={catalog} />;
+  return (
+    <Report
+      key={JSON.stringify([tool, unlisted])}
+      tool={tool}
+      catalog={catalog}
+      unlisted={unlisted}
+    />
+  );
 }
 
-function Report({ tool, catalog }: { tool: Tool; catalog: Catalog }) {
+function Report({
+  tool,
+  catalog,
+  unlisted,
+}: {
+  tool: Tool;
+  catalog: Catalog;
+  unlisted?: boolean;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [result, setResult] = useState<Result>();
   useEffect(() => {
+    if (unlisted) {
+      setResult(null);
+      return;
+    }
     let active = true;
     catalog
       .quality(tool, evidence)
@@ -31,7 +58,7 @@ function Report({ tool, catalog }: { tool: Tool; catalog: Catalog }) {
     return () => {
       active = false;
     };
-  }, [catalog, tool]);
+  }, [catalog, tool, unlisted]);
 
   const count = result?.checks.length;
   const status =

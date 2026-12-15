@@ -1061,3 +1061,18 @@ details.function-source[open] {
 .function-editor .source {
   margin-bottom: 18px;
 }
+
+.contribution {
+  overflow-wrap: anywhere;
+  margin-bottom: 16px;
+}
+.contribution .toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-block: 12px;
+}
+.contribution small {
+  display: block;
+  margin-top: 10px;
+}

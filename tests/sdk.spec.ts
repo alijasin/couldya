@@ -13,7 +13,9 @@ test("the plain HTML client runs every shared text example offline", async ({
   expect(registry.version).toBe(1);
   const examples = await (await request.get(api + "examples.json")).json();
   const tools: import("@couldya/sdk").Tool[] = registry.tools;
-  const ids = tools.filter((t) => t.recipe.kind !== "image").map((t) => t.id);
+  const ids = tools
+    .filter((t) => ["text", "script"].includes(t.recipe.kind))
+    .map((t) => t.id);
   expect(ids).toEqual(
     expect.arrayContaining(["compare-lists", "word-counter", "json-minifier"]),
   );

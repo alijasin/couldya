@@ -7,18 +7,42 @@ function escape(value) {
     .replaceAll("'", "&#39;");
 }
 
+export function renderDirectory(shell, tools) {
+  const links = tools.map(
+    (t) =>
+      `<li><a href="./tools/${escape(t.id)}/">${escape(t.name)}</a> · ${escape(t.description)}</li>`,
+  );
+  return shell.replace(
+    '<div id="root"></div>',
+    () => `<div id="root"><noscript>
+    <main class="wrap"><h1>Couldya</h1>
+    <p>Browse examples here. Enable JavaScript to run utilities locally.</p>
+    <ul>${links.join("\n")}</ul>
+    <a href="./api/v1/discovery.json">Agent discovery</a> · <a href="https://github.com/alijasin/couldya#connect-a-local-agent-with-mcp">Connect an agent</a>
+    </main></noscript></div>`,
+  );
+}
+
 // Keep Vite's exact asset names and production CSP, including on project subpaths.
-export function renderPage(shell, tool, example, url) {
+export function renderPage(shell, tool, example, url, listing) {
   const name = escape(tool.name);
   const description = escape(tool.description);
-  const input = escape(example.text ?? example.input);
+  const input = escape(
+    example.values
+      ? JSON.stringify(example.values, null, 2)
+      : (example.text ?? example.input),
+  );
   const expected = escape(example.expected);
+  const parent = listing?.remixOf;
+  const byline = listing
+    ? `<p>By ${escape(listing.credit)}${parent ? ` · Remixed from <a href="../${escape(parent.id)}/">${escape(parent.id)}</a>` : ""}</p>`
+    : "";
   const body = `<div id="root" data-shared-id="${escape(tool.id)}">
       <header><div class="wrap"><a class="brand" href="../../">Couldya</a>
         <a href="../../#/catalog">Catalog</a></div></header>
       <main class="wrap">
         <div class="head"><div><h1>${name}</h1>
-          <p>${description}</p><small>Version ${escape(tool.version)} · Runs locally in your browser</small>
+          <p>${description}</p>${byline}<small>Version ${escape(tool.version)} · Runs locally in your browser</small>
         </div></div>
         <section class="panel">
           <h2>Example</h2>
