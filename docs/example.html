@@ -9,49 +9,112 @@
     title="Couldya discovery"
     href="./discovery.json"
   />
-  <h1>Couldya SDK example</h1>
-  <p>Text utilities from the public catalog, running locally without React.</p>
-  <label
-    >Utility
-    <select id="tools"></select
-  ></label>
-  <p>
-    <label
-      >Input<br /><textarea id="input" rows="5">
-pear
-apple
-
-apple
-plum</textarea>
-    </label>
-  </p>
-  <button disabled>Run locally</button>
-  <pre role="status">Loading catalog…</pre>
+  <style>
+    body {
+      max-width: 40rem;
+      margin: auto;
+      padding: 1rem;
+      font: 1rem/1.5 system-ui;
+    }
+    select,
+    textarea,
+    button {
+      font: inherit;
+      padding: 0.6rem;
+    }
+    select,
+    textarea {
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      margin-bottom: 1rem;
+    }
+    textarea,
+    pre {
+      font-family: monospace;
+      font-size: 1rem;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+  </style>
+  <main>
+    <h1>Couldya SDK example</h1>
+    <p>
+      Run a sample or edit it first. Each utility keeps its own draft on this
+      page. Your text stays on this device.
+    </p>
+    <label for="tools">Utility</label>
+    <select id="tools" disabled></select>
+    <label for="input">Input</label>
+    <textarea
+      id="input"
+      rows="6"
+      spellcheck="false"
+      autocomplete="off"
+      disabled
+    ></textarea>
+    <button disabled>Run locally</button>
+    <h2>Output</h2>
+    <pre role="status">Loading catalog…</pre>
+  </main>
   <script type="module">
     import { createCatalog, run } from "./sdk.js";
     const picker = document.querySelector("select");
+    const input = document.querySelector("textarea");
     const output = document.querySelector("pre");
     const button = document.querySelector("button");
+    const drafts = new Map();
+    let active;
+    function invalidate() {
+      active?.abort();
+      output.textContent = "";
+      button.disabled = false;
+    }
+    async function load(path) {
+      const response = await fetch(path);
+      if (!response.ok) throw Error("Could not load " + path);
+      return response.json();
+    }
     try {
-      const response = await fetch("./catalog.json");
-      if (!response.ok) throw Error("Could not load catalog");
-      const catalog = createCatalog(await response.json());
+      const [data, examples] = await Promise.all([
+        load("./catalog.json"),
+        load("./examples.json").catch(() => ({})),
+      ]);
+      const catalog = createCatalog(data);
       for (const tool of catalog.search({ input: "text" })) {
         picker.add(new Option(tool.name, tool.id));
+        const sample = examples?.[tool.id]?.text;
+        drafts.set(tool.id, typeof sample === "string" ? sample : "");
       }
       if (!picker.length) throw Error("No text utilities available");
-      button.disabled = false;
-      output.textContent = "";
+      picker.disabled = input.disabled = false;
+      picker.onchange = () => {
+        invalidate();
+        input.value = drafts.get(picker.value);
+      };
+      picker.onchange();
+      input.oninput = () => {
+        invalidate();
+        drafts.set(picker.value, input.value);
+      };
       button.onclick = async () => {
+        active = new AbortController();
+        const { signal } = active;
         button.disabled = true;
+        output.textContent = "Running…";
         try {
-          output.textContent = await run(catalog.get(picker.value), {
-            text: document.querySelector("textarea").value,
-          });
+          const result = await run(
+            catalog.get(picker.value),
+            { text: input.value },
+            { signal },
+          );
+          if (!signal.aborted) output.textContent = result;
         } catch (error) {
-          output.textContent = error.message;
+          if (!signal.aborted) output.textContent = error.message;
         } finally {
-          button.disabled = false;
+          if (!signal.aborted) button.disabled = false;
         }
       };
     } catch (error) {

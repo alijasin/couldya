@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const api = (process.env.COULDYA_URL ?? "/") + "api/v1/";
 
-test("the public catalog and schema work with a plain HTML client offline", async ({
+test("the plain HTML client runs every shared text example offline", async ({
   page,
   context,
   request,
@@ -11,22 +11,101 @@ test("the public catalog and schema work with a plain HTML client offline", asyn
   expect(schema.properties.permissions.maxItems).toBe(0);
   const registry = await (await request.get(api + "catalog.json")).json();
   expect(registry.version).toBe(1);
-  expect(registry.tools.map((tool: { id: string }) => tool.id)).toContain(
-    "word-counter",
+  const examples = await (await request.get(api + "examples.json")).json();
+  const tools: import("@couldya/sdk").Tool[] = registry.tools;
+  const ids = tools.filter((t) => t.recipe.kind !== "image").map((t) => t.id);
+  expect(ids).toEqual(
+    expect.arrayContaining(["compare-lists", "word-counter", "json-minifier"]),
   );
+  const requests: string[] = [];
+  page.on("request", (req) => {
+    if (req.url().startsWith("http")) requests.push(req.url());
+  });
   await page.goto(api + "example.html");
+  const picker = page.getByRole("combobox");
+  const input = page.getByRole("textbox");
+  const output = page.getByRole("status");
   const run = page.getByRole("button", { name: "Run locally" });
   await expect(run).toBeEnabled();
-  await context.setOffline(true);
-  await page.getByRole("combobox").selectOption("compare-lists");
-  await run.click();
-  await expect(page.getByRole("status")).toHaveText(
-    "Only in A (1)\npear\n\nOnly in B (1)\nplum\n\nIn both (1)\napple",
+  const base = new URL(".", page.url());
+  expect(requests.sort()).toEqual(
+    ["catalog.json", "example.html", "examples.json", "sdk.js"].map(
+      (file) => new URL(file, base).href,
+    ),
   );
+  requests.length = 0;
+  await context.setOffline(true);
+  await expect(picker.getByRole("option")).toHaveCount(ids.length);
+  for (const id of ids) {
+    await picker.selectOption(id);
+    await expect(input).toHaveValue(examples[id].text);
+    await expect(output).toBeEmpty();
+    await run.press("Enter");
+    await expect(output).toHaveJSProperty("textContent", examples[id].expected);
+  }
+  await input.fill("Test another client");
+  await expect(output).toBeEmpty();
+  expect(requests).toEqual([]);
+});
+
+test("missing examples leave the SDK client usable with a blank input", async ({
+  page,
+}) => {
+  await page.route("**/examples.json", (route) => route.abort());
+  await page.goto(api + "example.html");
   await page.getByRole("combobox").selectOption("word-counter");
-  await page.getByRole("textbox").fill("Test another client");
-  await run.click();
+  const input = page.getByRole("textbox");
+  await expect(input).toHaveValue("");
+  await input.fill("Test another client");
+  await page.getByRole("button", { name: "Run locally" }).click();
   await expect(page.getByRole("status")).toContainText("3 words");
+});
+
+test.describe("phone SDK example", () => {
+  test.use({
+    isMobile: true,
+    hasTouch: true,
+    viewport: { width: 360, height: 800 },
+  });
+  test("keeps separate edits and cancels outdated runs offline", async ({
+    page,
+    context,
+  }) => {
+    await page.goto(api + "example.html");
+    const picker = page.getByRole("combobox");
+    const input = page.getByRole("textbox");
+    const run = page.getByRole("button", { name: "Run locally" });
+    const output = page.getByRole("status");
+    await expect(run).toBeEnabled();
+    await context.setOffline(true);
+    await picker.selectOption("json-minifier");
+    const draft = JSON.stringify("<b>" + "x".repeat(120) + "</b>");
+    await input.fill(draft);
+    await run.tap();
+    await expect(output).toHaveText(draft);
+    await expect(output.locator("b")).toHaveCount(0);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(360);
+
+    // Change tools within the same event turn, before the worker can answer.
+    await page.evaluate(() => {
+      document.querySelector("button")!.click();
+      const select = document.querySelector("select")!;
+      select.value = "word-counter";
+      select.dispatchEvent(new Event("change"));
+    });
+    await expect(output).toBeEmpty();
+    await input.fill("Test another client");
+    await run.tap();
+    await expect(output).toContainText("3 words");
+    await input.fill("");
+    await expect(output).toBeEmpty();
+    await picker.selectOption("json-minifier");
+    await expect(input).toHaveValue(draft);
+    await picker.selectOption("word-counter");
+    await expect(input).toHaveValue("");
+  });
 });
 
 test("the standalone SDK validates inputs, isolates storage and cancels execution", async ({

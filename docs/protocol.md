@@ -61,8 +61,10 @@ Open the [plain HTML client](https://alijasin.github.io/couldya/api/v1/example.h
 - [sdk.js](https://alijasin.github.io/couldya/api/v1/sdk.js) is a standalone ES module for modern browsers.
 - [catalog.json](https://alijasin.github.io/couldya/api/v1/catalog.json) contains the v1 envelope and all shared tool manifests, including script source.
 - [package.schema.json](https://alijasin.github.io/couldya/api/v1/package.schema.json) describes the manifest structure for editors and agents.
-- [example.html](https://alijasin.github.io/couldya/api/v1/example.html) is optional.
+- [example.html](https://alijasin.github.io/couldya/api/v1/example.html) is an optional text client. It loads the catalog and examples together. If the examples are unavailable, inputs start empty.
 - [examples.json](https://alijasin.github.io/couldya/api/v1/examples.json) provides synthetic inputs and expected results by shared utility ID. The [sitemap](https://alijasin.github.io/couldya/sitemap.xml) lists the corresponding public pages at `tools/<id>/`.
+
+Choose a text utility and press **Run locally**. Switching utilities keeps separate drafts in page memory. Editing or switching cancels the current run and clears its output. The client makes no per-utility requests.
 
 For reproducible execution, keep a reviewed copy of the SDK and catalog together. The public v1 URLs track the current release. Treat an SDK as trusted application code and utility packages as untrusted input.
 
