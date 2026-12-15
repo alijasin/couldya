@@ -2,8 +2,8 @@
   "schema": 1,
   "id": "image-converter",
   "name": "Image converter",
-  "version": "1.0.0",
-  "description": "Convert a photo to WebP, JPEG or PNG right in your browser.",
+  "version": "1.0.1",
+  "description": "Resize, crop, compress or convert a photo to JPEG (JPG), WebP or PNG. Set exact dimensions or a smaller file size in KB.",
   "permissions": [],
   "recipe": {
     "kind": "image",

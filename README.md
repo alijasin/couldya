@@ -66,7 +66,7 @@ The web app shows malformed JSON as an error with a location when available. Sta
 
 ## Connect a local agent with MCP
 
-The [local MCP server](apps/mcp/server.mjs) offers Word counter, Compare lists and JSON minifier over standard input and output. It runs on the machine that starts it, with no listening port or hosted execution service.
+The [local MCP server](apps/mcp/server.mjs) searches and inspects the shared catalog over standard input and output. It can prepare photo links, create unlisted functions and optionally run reviewed text tools. It runs on the machine that starts it, with no listening port or hosted execution service.
 
 Use a reviewed checkout, Node.js 24 and `npm ci`. On Windows the runner uses Edge by default. Elsewhere install Chromium with `npx playwright install chromium`. From the project root, choose one setup command.
 
@@ -79,6 +79,8 @@ npm run setup:mcp -- --allow-run
 ```
 
 Setup builds and checks the local artifacts, then prints a configuration with absolute paths. Add the printed `couldya` entry to your client's MCP servers and reconnect. Setup leaves client settings unchanged. For clients with separate fields, use the printed command and argument list. After building, `node apps/mcp/config.mjs` prints the configuration again, with the same optional flag.
+
+Try “Give me a link for a 300 × 300 JPEG up to 100 KB with white padding.” The agent can call `create_image_link` and return [this preset](https://alijasin.github.io/couldya/#/image/v2/jpeg/100/auto/300x300/pad). You choose the photo in your browser. The agent needs only the settings.
 
 For an existing function, try asking “Find a local way to split students into teams and give me its page.” To create one, try “Make a ten-group allocator using `create_function`. Give me the link with two made-up examples.” The tool validates the package and returns an unlisted link. It cannot run new code. Review and test in the browser. The agent host sees the full package.
 

@@ -1,7 +1,13 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
-import { functionSchema, maxText, schema } from "@couldya/protocol";
+import { imageRecipe } from "@couldya/sdk/imageRecipe";
+import {
+  imageOptions,
+  functionSchema,
+  maxText,
+  schema,
+} from "@couldya/protocol";
 import { createFunction } from "@couldya/sdk/functions";
 import {
   manifestSha256,
@@ -50,13 +56,14 @@ function createServer(index, enabled) {
     "search",
     {
       description:
-        "Search before creating. Find text tools and reviewed browser functions by keywords in name, ID, description or reviewed keywords. Omit query to list all. Inspect a match for the shareable URL and checks.",
+        "Search before creating. Find text tools, image converters and reviewed browser functions by keywords in name, ID, description or reviewed keywords. Omit query to list all. Inspect a match for the shareable URL and checks.",
       inputSchema: input({ query: z.string().max(512).optional() }),
       annotations: readOnly,
     },
     guarded(({ query }) =>
       json({
         tools: searchMetadata(index.tools, query),
+        images: searchMetadata(index.images, query),
         functions: searchMetadata(index.functions, query, index.listings),
         runEnabled: enabled,
       }),
@@ -67,15 +74,15 @@ function createServer(index, enabled) {
     "inspect",
     {
       description:
-        "Check a text utility or browser function for limits, permissions, fee, manifest pin and versioned build checks. Passing examples do not certify safety.",
+        "Check a text utility, image converter or browser function for limits, permissions, fee, manifest pin and versioned build checks. Passing examples do not certify safety.",
       inputSchema: input({ id }),
       annotations: readOnly,
     },
     guarded(async ({ id }) => {
-      // Forms are discoverable here but stay outside the run allowlist.
+      // Images and forms are discoverable here but stay outside the run allowlist.
       const readable = {
         ...index,
-        tools: [...index.tools, ...index.functions],
+        tools: [...index.tools, ...index.functions, ...index.images],
       };
       const entry = select(readable, id);
       const { tool, evidence } = await prepare(
@@ -95,10 +102,30 @@ function createServer(index, enabled) {
           ),
           example: tool.recipe.examples[0],
         }),
-        runEnabled: enabled && !form,
+        runEnabled: enabled && entry.input.type === "text",
+        ...(entry.input.type === "image" && { linkTool: "create_image_link" }),
         quality: checks
           ? { status: "passed", ...checks }
           : { status: "unknown" },
+      });
+    }),
+  );
+
+  server.registerTool(
+    "create_image_link",
+    {
+      description:
+        "Create a settings-only link for a person to resize, crop, compress or convert a local photo. Never send a file or path. For exact pixels use pad (white borders) or crop (x and y in percent, 50 centers). Fit only shrinks within bounds. Omit resize to keep dimensions. limitKB is inclusive, 1000 bytes per KB. PNG has no quality option. The user selects and processes the file in their browser. No conversion has happened yet.",
+      inputSchema: imageOptions,
+      annotations: readOnly,
+    },
+    guarded(({ format, limitKB, resize, quality }) => {
+      const { hash, tool } = imageRecipe(format, limitKB, { resize, quality });
+      return json({
+        url: new URL(hash, "https://alijasin.github.io/couldya/").href,
+        settings: tool.name,
+        status: "awaiting_user_image",
+        listed: false,
       });
     }),
   );

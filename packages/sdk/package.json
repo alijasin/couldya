@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
+    "./imageRecipe": "./imageRecipe.ts",
     "./functions": "./functions.ts",
     "./catalog": "./catalog.ts"
   },

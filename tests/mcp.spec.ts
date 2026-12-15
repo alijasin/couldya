@@ -60,7 +60,7 @@ test("read-only MCP exposes metadata and checks without a browser or run permiss
     async (client) => {
       expect(
         (await client.listTools()).tools.map((t) => t.name).sort(),
-      ).toEqual(["create_function", "inspect", "search"]);
+      ).toEqual(["create_function", "create_image_link", "inspect", "search"]);
       const found = await client.callTool({ name: "search", arguments: {} });
       const { tools, runEnabled } = found.structuredContent as SearchResult;
       expect(runEnabled).toBe(false);
@@ -99,6 +99,7 @@ test("fresh MCP client finds, inspects and runs all three text examples offline"
     const tools = (await client.listTools()).tools;
     expect(tools.map((t) => t.name).sort()).toEqual([
       "create_function",
+      "create_image_link",
       "inspect",
       "run",
       "search",
@@ -383,6 +384,81 @@ test("agents can find reviewed forms and hand off a public URL, even with text r
       });
       expect(response.isError).toBe(true);
       expect(JSON.stringify(response.content)).toContain("shared text utility");
+    },
+    process.cwd(),
+    "nonexistent",
+  );
+});
+
+test("read-only agent prepares a square JPEG link for an offline recipient", async ({
+  page,
+  context,
+}) => {
+  const site = process.env.COULDYA_URL ?? "/";
+  await session(
+    false,
+    async (client) => {
+      const found = await client.callTool({
+        name: "search",
+        arguments: { query: "resize jpg" },
+      });
+      expect(found.structuredContent).toMatchObject({
+        images: [{ id: "image-converter" }],
+      });
+      const info = await client.callTool({
+        name: "inspect",
+        arguments: { id: "image-converter" },
+      });
+      expect(info.structuredContent).toMatchObject({
+        quality: { status: "passed" },
+        runEnabled: false,
+        linkTool: "create_image_link",
+      });
+      const call = (args: Record<string, unknown>) =>
+        client.callTool({ name: "create_image_link", arguments: args });
+      const args = {
+        format: "jpeg",
+        limitKB: 100,
+        resize: { mode: "pad", width: 300, height: 300 },
+      };
+      const response = await call(args);
+      const hash = "#/image/v2/jpeg/100/auto/300x300/pad";
+      expect(response.structuredContent).toMatchObject({
+        url: "https://alijasin.github.io/couldya/" + hash,
+        status: "awaiting_user_image",
+        listed: false,
+      });
+      for (const invalid of [
+        { ...args, path: marker },
+        { format: "png", quality: 80 },
+        { format: "jpeg", resize: { width: 8000, height: 8000, mode: "fit" } },
+      ]) {
+        const rejected = await call(invalid);
+        expect(rejected.isError).toBe(true);
+        expect(JSON.stringify(rejected)).not.toContain(marker);
+      }
+      await page.goto(site + hash);
+      await expect(page.getByLabel("Width (px)")).toHaveValue("300");
+      await context.setOffline(true);
+      const bytes = await page.evaluate(() => {
+        const c = document.createElement("canvas");
+        c.width = 420;
+        c.height = 210;
+        return c.toDataURL().split(",")[1];
+      });
+      await page
+        .locator("input[type=file]")
+        .first()
+        .setInputFiles({
+          name: "test.png",
+          mimeType: "image/png",
+          buffer: Buffer.from(bytes, "base64"),
+        });
+      await page.getByRole("button", { name: "Compress image" }).click();
+      const preview = page.getByAltText("Converted preview");
+      await expect(preview).toHaveJSProperty("naturalWidth", 300);
+      await expect(preview).toHaveJSProperty("naturalHeight", 300);
+      await expect(page.getByText("Within 100 KB")).toBeVisible();
     },
     process.cwd(),
     "nonexistent",

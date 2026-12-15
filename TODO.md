@@ -4,7 +4,15 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 
 **Next up** — Test one complete handoff before promoting Couldya. Can someone open a link, get the right result and pass a useful version on without our help? Start with a photo and repeat with an agent-created function. Fix the failures before expanding the catalog.
 
-## v0.9.2 — Product readiness
+## v0.9 — Product readiness
+
+- [x] Discover and inspect images over MCP and create an exact-size link with the public SDK. Keep files on the recipient's device. Test an offline 300 × 300 JPEG handoff.
+- [ ] Make tasks the first thing people see on mobile and desktop. Keep the builder accessible. Retest ordinary queries like “split into teams” and “list differences” across SDK, web and MCP.
+- [ ] Distinguish author examples, independent checks and unknown evidence in the UI using public metadata. Explain when local checks and published results differ.
+- [ ] Show framing while moving the crop controls. Keep the preview distinct from the final measured download.
+- [ ] Design optional presets for approved fields. A teacher needs three groups and duplicate removal without sending a roster. Review privacy before changing what links contain.
+- [ ] Help recipients customize a choice without editing raw JSON. Test adding a 20-pack option while preserving existing examples. Explain exactly which example needs updating when replacing a choice.
+- [ ] Add original local utilities for recurring tasks with independent cases, human examples, task keywords and agent discovery. Compare each with a direct solution. Repeat fresh-agent trials after fixes.
 
 - [ ] Start on the homepage with a task in mind. Check that a first-time visitor can find a tool, understand what stays local and tell how to create or share a variation. Record where they hesitate on phone and desktop.
 - [ ] Try a speaker headshot handoff. An organizer shares [a 500 × 500 JPEG recipe capped at 299 KB](https://alijasin.github.io/couldya/#/image/v2/jpeg/299/auto/500x500/crop/50/50). A recipient adjusts the crop, downloads the file and checks the actual format, dimensions and bytes. Repeat the physical phone and impossible-target checks under v0.8.
@@ -109,6 +117,12 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 
 - [ ] Document independent, unaided completion across several recurring tasks. Include a concrete benefit over the existing alternative and evidence of reuse.
 - [ ] Verify each shared utility has inspectable source, a runnable example and matching test evidence. Check setup and contribution instructions from a clean checkout.
+
+## Audience-specific clients
+
+- [ ] Try one shared frontend with independent locale, audience and theme settings. Compare a task-first view for teachers with a builder view for authors. Test translated copy, regional number formats and different navigation without changing the underlying function.
+- [ ] Keep an agent-facing entry point optimized for discovery, examples, evidence and handoff links. Verify all clients share the same IDs, SDK, execution rules, permissions and results. Decide whether separate deployments add value after testing these views.
+- [ ] Test vocabulary with new users. Try “function” for a reusable tool and “preset” for its saved settings. Preserve existing protocol fields and URLs.
 
 ## v1.x and beyond
 

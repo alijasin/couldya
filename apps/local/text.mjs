@@ -26,6 +26,13 @@ export function loadIndex() {
       entry.output.type === "text" &&
       entry.permissions.length === 0,
   );
+  const images = index.tools.filter(
+    (entry) =>
+      entry.kind === "image" &&
+      entry.input.type === "image" &&
+      entry.output.type === "image" &&
+      entry.permissions.length === 0,
+  );
   const listings = index.listings ?? [];
   const functions = index.tools.filter(
     (entry) =>
@@ -38,6 +45,7 @@ export function loadIndex() {
       ),
   );
   return {
+    images,
     functions,
     listings,
     tools,
@@ -83,6 +91,8 @@ export async function prepare(index, id, pin) {
   } catch {
     // Inspection can report missing evidence. Execution always requires it.
   }
+  // Inspection also supports image metadata. Only text jobs have a stdin limit.
+  if (entry.input.type === "image") return { entry, tool, evidence };
   const limit = entry.input.maxCodeUnits;
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > maxText)
     throw new LocalError(rebuild);
@@ -91,7 +101,7 @@ export async function prepare(index, id, pin) {
 
 export async function execute(prepared, text, signal) {
   const { entry, raw, evidence, sdkBytes, sdkSha256, limit } = prepared;
-  if (!evidence) throw new LocalError(rebuild);
+  if (entry.input.type !== "text" || !evidence) throw new LocalError(rebuild);
   if (typeof text !== "string" || text.length > limit)
     throw new LocalError("Text exceeds the input limit.");
   signal?.throwIfAborted();
