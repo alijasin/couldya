@@ -4,7 +4,7 @@ Build once. Run locally. Share the result.
 
 Our [founding principles](PHILOSOPHY.md) apply throughout. The [demo](https://alijasin.github.io/couldya/) is open for early testing. Our [to-do list](TODO.md) tracks current work and feedback. Later milestones describe our direction, with less certainty further out.
 
-**Current milestone — v0.8, create and share.** Can someone turn a recurring problem into a reusable utility before we have an audience? Start with a file size limit and a shareable image recipe. Keep the four reviewed tools in the [catalog](https://alijasin.github.io/couldya/#/catalog) separate from unlisted links.
+**Current milestone — v0.8, resize a photo and share the settings.** Can a first-time user meet an upload requirement without instructions? Can a second person reuse the solution with their own file? Keep the four reviewed tools in the [catalog](https://alijasin.github.io/couldya/#/catalog) separate from unlisted links.
 
 ## v0.1–0.6 — Shipped
 
@@ -31,11 +31,15 @@ The [local Model Context Protocol (MCP) adapter](docs/protocol.md#local-mcp) use
 
 ## v0.8 — Can someone else reuse a solution?
 
-An organizer specifies an image format and size limit. A recipient opens the link, chooses a local photo and gets a file within the limit or a clear explanation of the miss. They can remix the settings and share a new link. Each link carries settings only. Public indexing requires a separate review.
+The first Seeker trial exposed a gap. Conversion worked, but the tester couldn't find the dimensions and file limit. Use one editor for the catalog converter and shared links. Put those fields next to the format and make sharing optional. Test this flow before adding image execution to MCP.
 
-**Ready when** two people on different devices can exchange and remix a recipe without accounts, sharing their files or editing JSON. Verify offline operation after loading. Check actual bytes and dimensions on both devices.
+An organizer specifies an image format, dimensions and size limit. A recipient opens the link, chooses a local photo and gets a file within the limit or a clear explanation of the miss. They can remix the settings and share a new link. Each link carries settings only. Public indexing requires a separate review.
 
-## v0.9 — Can people and agents find Couldya?
+**Ready when** a first-time user can find the controls unaided and two people on different devices can exchange and adjust settings without accounts, sharing their files or editing JSON. Verify offline operation after loading. Check actual bytes and dimensions on both devices.
+
+## v0.9 — Will people and agents find and reuse Couldya?
+
+Test the same idea beyond photos. Try two distinct tasks drawn from real requests, such as comparing lists under agreed matching rules or cleaning a text export. Record who needed the result, how they did it before and whether anyone reused the settings. A successful conversion alone tells us little about demand for sharing.
 
 Let contributors propose a public listing through GitHub. Require a reproducible example and check the claimed outcome against independent fixtures. Group solutions by task. Give credit for reusable tests as well as implementations. Keep author history, measured results and recommendations separate.
 
@@ -59,7 +63,7 @@ Use the same three realistic tasks in fresh sessions. Keep the model, task wordi
 
 ## v1.0 — A dependable utility platform
 
-Launch publicly with 25 useful utilities, a stable package specification, local execution by default, documented agent access, inspectable source and test results. Prioritize recurring tasks where Couldya saves work or avoids a demonstrated error. People can run browser tools without an account or installation. External contributors can submit packages through GitHub.
+Launch when independent users can complete several recurring tasks without coaching and we can show where reuse saves work. Require a stable package specification, local execution by default, documented agent access, inspectable source and test results. Prioritize recurring tasks where Couldya saves work or avoids a demonstrated error. People can run browser tools without an account or installation. External contributors can submit packages through GitHub.
 
 ## v1.x — Earn repeat use
 

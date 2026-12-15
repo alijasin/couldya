@@ -92,7 +92,7 @@ for (const id of Object.keys(examples)) {
         await page.getByRole("button", { name: "Run utility" }).click();
         await expect(page.getByLabel("Output")).toHaveValue(example.expected);
       } else {
-        await expect(page.getByRole("combobox")).toHaveValue("jpeg");
+        await expect(page.getByLabel("Output format")).toHaveValue("jpeg");
         await expect(page.getByAltText("Converted preview")).toHaveCount(0);
         await page.getByRole("button", { name: "Convert image" }).click();
         const preview = page.getByAltText("Converted preview");
@@ -117,6 +117,10 @@ for (const id of Object.keys(examples)) {
       await page.goBack();
       await expect(word).toBeVisible();
       await page.goBack();
+      if (id === "image-converter") {
+        await expect(page.getByLabel("Output format")).toHaveValue("jpeg");
+        await page.goBack();
+      }
       await expect(page).toHaveURL(new URL("tools/" + id + "/", base).href);
       await expect(page.getByText("Try an example")).toBeVisible();
     },

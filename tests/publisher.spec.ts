@@ -26,14 +26,12 @@ test("download, upload, publish, and convert a real PNG offline", async ({
     return c.toDataURL().split(",")[1];
   });
   await context.setOffline(true);
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "photo.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(png, "base64"),
-    });
-  await page.getByRole("combobox").selectOption("jpeg");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "photo.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(png, "base64"),
+  });
+  await page.getByLabel("Output format").selectOption("jpeg");
   await page.getByText("Convert image").click();
   const preview = page.getByAltText("Converted preview");
   await expect(preview).toHaveJSProperty("naturalWidth", 7);
@@ -45,10 +43,10 @@ test("download, upload, publish, and convert a real PNG offline", async ({
   expect((await readFile(await jpg.path())).subarray(0, 3)).toEqual(
     Buffer.from([255, 216, 255]),
   );
-  await page.getByRole("combobox").selectOption("png");
+  await page.getByLabel("Output format").selectOption("png");
   await expect(preview).toHaveCount(0);
   for (const format of ["png", "webp"]) {
-    await page.getByRole("combobox").selectOption(format);
+    await page.getByLabel("Output format").selectOption(format);
     await page.getByText("Convert image").click();
     await expect(
       page.getByRole("link", { name: "Download " + format.toUpperCase() }),
@@ -68,13 +66,11 @@ test("starter can be published, changed and exported without affecting shared pa
   const tool = JSON.parse(await readFile(await (await dl).path(), "utf8"));
   await page.getByRole("link", { name: "Publisher" }).click();
   const upload = async (id: string) =>
-    page
-      .locator("input[type=file]")
-      .setInputFiles({
-        name: "tool.json",
-        mimeType: "application/json",
-        buffer: Buffer.from(JSON.stringify({ ...tool, id, version: "1.0.1" })),
-      });
+    page.locator("input[type=file]").setInputFiles({
+      name: "tool.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ ...tool, id, version: "1.0.1" })),
+    });
   await upload("image-converter");
   await expect(page.getByText("Reserved ID", { exact: true })).toBeDisabled();
   await page.getByText("Choose another package").click();
@@ -99,15 +95,11 @@ test("phone width: reject permissions and publish a new recipe by dropping it", 
     id: "line-sorter",
     recipe: { kind: "text", steps: ["uppercase", "sort"] },
   };
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "bad.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(
-        JSON.stringify({ ...tool, permissions: ["network"] }),
-      ),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "bad.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ ...tool, permissions: ["network"] })),
+  });
   await expect(page.getByRole("alert")).toContainText("No extra permissions");
   await page.locator(".zone").evaluate((el, tool) => {
     const dataTransfer = new DataTransfer();

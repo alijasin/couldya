@@ -198,13 +198,18 @@ function App() {
       </a>
     </footer>
   );
-  if (image)
+  const converter =
+    current && isShared && current.id === "image-converter"
+      ? { tool: current, catalog: store }
+      : undefined;
+  if (image || converter)
     return (
       <>
         {header}
         <ImageStudio
           key={visit}
           page={page}
+          converter={converter}
           home={home}
           syncRecipe={syncRecipe}
         />
@@ -412,7 +417,7 @@ function App() {
                 <ImageDown />
               </span>
               <div>
-                <h2>Create an image recipe</h2>
+                <h2>Resize or compress a photo</h2>
                 <p>
                   Choose dimensions, format and file size. Share a reusable
                   link. Your photo stays on this device.
@@ -433,7 +438,14 @@ function App() {
                 <section className="panel">
                   <h2>Starter packages</h2>
                   <p>Preview or download a template.</p>
-                  <Examples tools={examples} open={preview} />
+                  <Examples
+                    tools={examples}
+                    open={(t) => {
+                      if (t.id === "image-converter")
+                        location.hash = "/catalog/image-converter";
+                      else preview(t);
+                    }}
+                  />
                 </section>
                 <section className="privacy">
                   <ShieldCheck size={24} />

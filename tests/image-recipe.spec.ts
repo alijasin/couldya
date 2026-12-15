@@ -31,8 +31,8 @@ test("phone shares settings offline, a fresh recipient runs and remixes without 
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/?private=do-not-forward");
-  await page.getByRole("link", { name: /Create an image recipe/ }).click();
-  const size = page.getByLabel("Maximum size (KB)");
+  await page.getByRole("link", { name: /Resize or compress a photo/ }).click();
+  const size = page.getByLabel("Max size (KB)");
   await expect(size).toHaveValue("200");
   const root = new URL("./", page.url()).href;
   const link = page.getByLabel("Recipe link", { exact: true });
@@ -64,9 +64,8 @@ test("phone shares settings offline, a fresh recipient runs and remixes without 
   });
   try {
     await recipient.goto(original);
-    await expect(
-      recipient.getByRole("heading", { name: "JPEG up to 25 KB" }),
-    ).toBeVisible();
+    await expect(recipient.getByLabel("Max size (KB)")).toHaveValue("25");
+    await expect(recipient.getByLabel("Output format")).toHaveValue("jpeg");
     const run = recipient.getByRole("button", { name: "Compress image" });
     await expect(run).toBeDisabled();
     await expect(recipient.getByText("Unlisted")).toBeVisible();
@@ -89,8 +88,7 @@ test("phone shares settings offline, a fresh recipient runs and remixes without 
       ).toBe(360);
     };
     await check("JPEG", 25);
-    await recipient.getByRole("button", { name: "Remix recipe" }).tap();
-    const cap = recipient.getByLabel("Maximum size (KB)");
+    const cap = recipient.getByLabel("Max size (KB)");
     await cap.fill("1");
     await expect(preview).toHaveCount(0);
     await run.tap();
@@ -142,7 +140,8 @@ test("malformed recipes fail closed and permanent tool URLs share from the site 
   await expect(page.getByRole("alert")).toContainText("invalid");
   await expect(page.locator("input")).toHaveCount(0);
   await page.goto("/tools/image-converter/");
-  await page.getByRole("link", { name: "Create a size recipe" }).click();
+  await page.getByLabel("Output format").selectOption("jpeg");
+  await page.getByLabel("Max size (KB)").fill("200");
   await expect(page.getByLabel("Recipe link", { exact: true })).toHaveValue(
     new URL("/#/image/v1/jpeg/200", page.url()).href,
   );
@@ -157,8 +156,7 @@ test("CV photo recipe works offline on a phone, remixes round-trip and Back rest
   await page.goto(original);
   const photo = await noisyPhoto(page);
   await context.setOffline(true);
-  await page.getByRole("button", { name: "Remix recipe" }).click();
-  await page.getByLabel("Maximum size (KB)").fill("100");
+  await page.getByLabel("Max size (KB)").fill("100");
   await page.getByRole("combobox", { name: "Dimensions" }).selectOption("pad");
   const width = page.getByLabel("Width (px)");
   await width.fill("0");
@@ -181,7 +179,7 @@ test("CV photo recipe works offline on a phone, remixes round-trip and Back rest
   const data = await readFile(await (await download).path());
   expect(data.byteLength).toBeLessThanOrEqual(100000);
   expect(data.subarray(0, 3)).toEqual(Buffer.from([255, 216, 255]));
-  await page.getByLabel("Limit file size").uncheck();
+  await page.getByLabel("Max size (KB)").clear();
   await expect(preview).toHaveCount(0);
   await page.getByLabel("Output format").selectOption("png");
   await page.getByRole("combobox", { name: "Dimensions" }).selectOption("crop");
@@ -194,11 +192,10 @@ test("CV photo recipe works offline on a phone, remixes round-trip and Back rest
   );
   await page.goBack();
   await expect(page).toHaveURL(original);
-  await expect(
-    page.getByRole("heading", { name: "JPEG up to 175 KB" }),
-  ).toBeVisible();
+  await expect(page.getByLabel("Max size (KB)")).toHaveValue("175");
+  await expect(page.getByLabel("Width (px)")).toHaveValue("");
   await page.goForward();
-  await expect(page.getByText(/Crop position/)).toBeVisible();
+  await expect(page.getByLabel(/Left to right/)).toHaveValue("0");
   await expect(
     page.getByRole("button", { name: "Convert image" }),
   ).toBeDisabled();

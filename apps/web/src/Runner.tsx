@@ -4,7 +4,6 @@ import {
   maxText,
   getDiagnostic,
   run,
-  sampleImage,
   type Input,
   type Tool,
   type Format,
@@ -128,6 +127,39 @@ export function useExecution() {
   };
 }
 
+export function Sample({
+  example,
+  load,
+}: {
+  example: (typeof examples)[keyof typeof examples];
+  load?: () => void | Promise<void>;
+}) {
+  return (
+    <details className="sample">
+      <summary>Try an example</summary>
+      <p>Input</p>
+      <pre>{"text" in example ? example.text : example.input}</pre>
+      <p>Expected output</p>
+      <pre>{example.expected}</pre>
+      {load && (
+        <button
+          className="button"
+          onClick={async (event) => {
+            const details = event.currentTarget.closest("details");
+            await load();
+            if (details) {
+              details.open = false;
+              details.querySelector("summary")?.focus();
+            }
+          }}
+        >
+          Load example
+        </button>
+      )}
+    </details>
+  );
+}
+
 export function Runner({ tool, shared }: { tool: Tool; shared: boolean }) {
   const r = tool.recipe;
   const example =
@@ -146,17 +178,8 @@ export function Runner({ tool, shared }: { tool: Tool; shared: boolean }) {
     setEditRejected(value.length > maxText);
     if (value.length <= maxText) setText(value);
   }
-  const {
-    result,
-    error,
-    setError,
-    busy,
-    setBusy,
-    copied,
-    setCopied,
-    clear,
-    execute,
-  } = useExecution();
+  const { result, error, setError, busy, copied, setCopied, clear, execute } =
+    useExecution();
   return (
     <div className="runner">
       <PrivacyBadge image={r.kind === "image"} />
@@ -171,43 +194,18 @@ export function Runner({ tool, shared }: { tool: Tool; shared: boolean }) {
         </details>
       )}
       <fieldset disabled={busy} onChange={clear}>
-        {example && (
-          <details className="sample">
-            <summary>Try an example</summary>
-            <p>Input</p>
-            <pre>{"text" in example ? example.text : example.input}</pre>
-            <p>Expected output</p>
-            <pre>{example.expected}</pre>
-            {!file && !text && (
-              <button
-                className="button"
-                onClick={async (event) => {
-                  const details = event.currentTarget.closest("details");
-                  clear();
-                  if ("text" in example) {
+        {example && "text" in example && (
+          <Sample
+            example={example}
+            load={
+              text
+                ? undefined
+                : () => {
+                    clear();
                     updateText(example.text);
-                  } else {
-                    setBusy(true);
-                    try {
-                      setFile(await sampleImage());
-                      setFormat(example.format as Format);
-                    } catch {
-                      setError("Could not create the sample image.");
-                      return;
-                    } finally {
-                      setBusy(false);
-                    }
                   }
-                  if (details) {
-                    details.open = false;
-                    details.querySelector("summary")?.focus();
-                  }
-                }}
-              >
-                Load example
-              </button>
-            )}
-          </details>
+            }
+          />
         )}
         {r.kind === "image" ? (
           <>

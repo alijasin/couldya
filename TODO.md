@@ -2,7 +2,7 @@
 
 Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the longer term.
 
-**Next up** — Try sharing a size limit between a desktop and a phone. Keep public discovery separate from sharing a link.
+**Next up** — Give a first-time phone user a photo requirement without naming any controls. Check that they can produce the file, then send just the settings to a second device.
 
 ## v0.2 field notes
 
@@ -58,11 +58,14 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 - [x] Measure output bytes, preserve dimensions and report a missed target. Allow remixing without changing the original link.
 - [x] Add optional dimensions, proportional fit, white padding, custom crops, optional file caps, quality controls and PNG output. Test the exported package and v1 links offline.
 - [x] Address the first agent trials. Keep the browser URL synchronized, separate JSON errors from copyable output and expose manifest verification instructions in discovery.
-- [ ] Design explicit local file selection for image MCP use without granting broad filesystem access.
+- [x] Put editable width, height, maximum KB and format in the same editor for the catalog converter and shared links. The Seeker tester could convert a file but missed these controls.
+- [ ] Try a 400 × 500 JPEG up to 100 KB from the catalog on a physical phone without coaching. Check the downloaded file. Have a second person change the cap to 75 KB via the shared link.
 - [ ] Check physical phone sharing and remixing in both directions. Try a large camera photo and a target too small to meet.
+- [ ] After the phone trial, design explicit local file selection for image MCP use without granting broad filesystem access.
 
 ## v0.9 — Distribution and evidence
 
+- [ ] Find two recurring tasks outside image conversion and test whether a second person reuses the settings. Record the current alternative and where sharing helps.
 - [ ] Document a separate listing request through GitHub, including attribution and handling near-duplicates.
 - [ ] Accept an outcome as a test case independently of an implementation. Start with a shared size, dimensions and format check for image recipes.
 
@@ -80,7 +83,7 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 
 ## v1.0 — Launch
 
-- [ ] Grow from four to 25 useful shared utilities. For each candidate, record a real task, an existing alternative and a concrete benefit before building it.
+- [ ] Document independent, unaided completion across several recurring tasks. Include a concrete benefit over the existing alternative and evidence of reuse.
 - [ ] Verify each shared utility has inspectable source, a runnable example and matching test evidence. Check setup and contribution instructions from a clean checkout.
 
 ## v1.x and beyond

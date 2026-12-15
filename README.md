@@ -10,13 +10,15 @@ Try [Compare lists](https://alijasin.github.io/couldya/tools/compare-lists/), [W
 
 ## Share an image recipe
 
-Open **Publisher → Create an image recipe**. Choose JPEG, WebP or PNG. Keep the original dimensions, fit within a box, or choose exact dimensions with adjustable cropping or white padding. All modes preserve the aspect ratio. Set an optional maximum file size (1 KB = 1,000 bytes).
+Open the [image converter](https://alijasin.github.io/couldya/tools/image-converter/) or choose **Resize or compress a photo** on the homepage. The converter starts with WebP and no file limit. The homepage shortcut starts with JPEG and a 200 KB limit. Both open the same editor.
+
+Enter **Width (px)** and **Height (px)** for an exact size. White padding keeps the whole picture visible. Choose **Exact size · Crop** to fill the frame or **Fit inside a box** to set upper bounds. Leave both fields blank for the original dimensions. Enter **Max size (KB)** to cap the file size or leave it empty for no limit (1 KB = 1,000 bytes).
 
 For a CV photo, choose **JPEG → Exact size · White padding**, enter **400 × 500** and set the limit to **100 KB**. Choose **Copy recipe link**. You can do this without selecting a photo. Send the link to someone who can reach the same site. A localhost link only works on a machine serving the app at that address.
 
 The recipient chooses their own image and runs the recipe. Check the preview, output dimensions and byte count before downloading. Padding fills the empty edges and transparent areas. It cannot replace a photographed background. PNG is lossless, so a small file limit may require smaller dimensions or a different format.
 
-**Remix recipe** updates the address bar and share link as you edit. Back returns to the original. **Download package** saves a portable copy for the local publisher. The link contains settings only. Anyone with it can reuse them. Sharing doesn’t put a recipe in the public catalog, search or sitemap. See the [SDK example](docs/protocol.md#image-recipes).
+Shared links open with editable settings. Changes update the address bar and share link. Back returns to the original. **Download package** saves a portable copy for the local publisher. The link contains settings only. Anyone with it can reuse them. Sharing doesn’t put a recipe in the public catalog, search or sitemap. See the [SDK example](docs/protocol.md#image-recipes).
 
 For exploratory testing, use the [manual agent trials](evals/README.md). Printing a brief launches no agents. GitHub Actions runs the deterministic checks on its own.
 
@@ -24,7 +26,7 @@ For exploratory testing, use the [manual agent trials](evals/README.md). Printin
 
 1. Open the [image converter](https://alijasin.github.io/couldya/tools/image-converter/) in your browser.
 2. Tap **Choose image** for an existing JPEG, PNG or WebP under 20 MB and 25 megapixels. On touch devices **Take photo** requests camera capture. Your browser may still show a picker. Your camera and phone backups can save their own copies.
-3. Pick a different format, tap **Convert image**, then download the preview. Your original stays unchanged.
+3. Pick a format and adjust the dimensions if needed. Tap **Convert image** or **Compress image**, then download the result. Your original stays unchanged.
 
 Once the page loads you can try this in airplane mode. Stay on the page until you're done. Reloading requires a connection. Local packages stay in the browser where you added them.
 

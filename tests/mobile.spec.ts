@@ -110,7 +110,7 @@ test("open converter link on a phone, choose a photo and save offline", async ({
     buffer: Buffer.from(jpg, "base64"),
   });
   await checkWidth();
-  await page.getByRole("combobox").selectOption("webp");
+  await page.getByLabel("Output format").selectOption("webp");
   await page.getByRole("button", { name: "Convert image" }).tap();
   await expect(page.getByAltText("Converted preview")).toHaveJSProperty(
     "naturalHeight",
@@ -120,4 +120,108 @@ test("open converter link on a phone, choose a photo and save offline", async ({
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: /Download WEBP/ }).tap();
   expect((await download).suggestedFilename()).toMatch(/\.webp$/);
+});
+
+test("resize directly from the catalog and edit the shared settings on a second phone", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const site = process.env.COULDYA_URL ?? "/";
+  await page.goto(site + "#/catalog");
+  const converter = page.getByRole("link", { name: /Image converter/ });
+  await expect(converter).toBeVisible();
+  await context.setOffline(true);
+  await converter.tap();
+  const width = page.getByLabel("Width (px)");
+  const height = page.getByLabel("Height (px)");
+  const cap = page.getByLabel("Max size (KB)");
+  const format = page.getByLabel("Output format");
+  const link = page.getByLabel("Recipe link", { exact: true });
+  const mode = page.getByRole("combobox", { name: "Dimensions" });
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  for (const control of [width, height, cap, format]) {
+    await expect(control).toBeInViewport({ ratio: 1 });
+    await expect(control).toBeEditable();
+  }
+  if (process.env.CAPTURE)
+    await page.screenshot({ path: "test-results/alpha3-converter.png" });
+  await expect(page.getByText("Choose image", { exact: true })).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(page.getByText("Take photo", { exact: true })).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(cap).toHaveValue("");
+  await expect(
+    page.getByRole("button", { name: /tests passed/ }),
+  ).toBeVisible();
+  await page.getByText("Try an example").tap();
+  await page.getByRole("button", { name: "Load example" }).tap();
+  await width.fill("330");
+  await expect(link).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Convert image" }),
+  ).toBeDisabled();
+  await height.fill("410");
+  await expect(mode).toHaveValue("pad");
+  await cap.fill("60");
+  await expect(
+    page.getByRole("button", { name: "Test results unknown" }),
+  ).toBeVisible();
+  const shared = await link.inputValue();
+  expect(shared).toBe(page.url());
+  expect(new URL(shared).hash).toBe("#/image/v2/jpeg/60/auto/330x410/pad");
+  const run = page.getByRole("button", { name: "Compress image" });
+  await run.tap();
+  const output = page.getByAltText("Converted preview");
+  await expect(output).toHaveJSProperty("naturalWidth", 330);
+  await expect(output).toHaveJSProperty("naturalHeight", 410);
+  await cap.fill("50");
+  await expect(output).toHaveCount(0);
+  await run.tap();
+  await expect(page.getByText("Within 50 KB")).toBeVisible();
+  await mode.selectOption("original");
+  await expect(width).toHaveValue("");
+  await expect(height).toHaveValue("");
+  await cap.clear();
+  await expect(
+    page.getByRole("button", { name: /tests passed/ }),
+  ).toBeVisible();
+  const other = await browser.newPage({
+    isMobile: true,
+    hasTouch: true,
+    viewport: { width: 320, height: 680 },
+  });
+  try {
+    await other.goto(shared);
+    await expect(other.getByLabel("Width (px)")).toHaveValue("330");
+    await expect(other.getByLabel("Height (px)")).toHaveValue("410");
+    await expect(other.getByLabel("Max size (KB)")).toHaveValue("60");
+    await expect(
+      other.getByRole("button", { name: "Compress image" }),
+    ).toBeDisabled();
+    if (process.env.CAPTURE)
+      await other.screenshot({
+        path: "test-results/alpha3-share.png",
+        fullPage: true,
+      });
+    await other.context().setOffline(true);
+    await other.getByLabel("Max size (KB)").fill("42");
+    await other.getByLabel("Width (px)").fill("360");
+    await other
+      .getByRole("combobox", { name: "Dimensions" })
+      .selectOption("crop");
+    expect(new URL(other.url()).hash).toBe(
+      "#/image/v2/jpeg/42/auto/360x410/crop/50/50",
+    );
+    expect(
+      await other.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+    await other.goBack();
+    await expect(other).toHaveURL(shared);
+    await expect(other.getByLabel("Max size (KB)")).toHaveValue("60");
+  } finally {
+    await other.close();
+  }
 });

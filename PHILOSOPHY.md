@@ -14,3 +14,6 @@ We want a public commons of executable knowledge. When someone solves a problem,
 10. **Make every release useful on its own.** If development stopped tomorrow, the work should still help someone.
 11. **Protocol first.** Make every capability programmatically accessible. Our own interfaces use the same public APIs and specifications available to everyone else. Humans, agents and third-party applications are equally legitimate clients. No privileged first-party interfaces.
 12. **Separate publishing from indexing.** Anyone can share a supported recipe by link. Public catalog inclusion is a separate decision. A remix earns its own evidence, and sharing alone never grants a recommendation.
+13. **Make the task the starting point.** Someone who needs a smaller photo should be able to make one without learning how publishing works.
+14. **Make controls easy to find.** Check whether a first-time user can find and change the important settings on a phone without coaching.
+15. **Make solutions reusable.** Let people start with an existing solution, change it and share their own version. Keep the original intact and personal inputs out of the link.
