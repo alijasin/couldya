@@ -2,7 +2,16 @@
 
 Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the longer term.
 
-**Next up** — Find one genuine recurring task, have an agent create an unlisted function, and see whether someone else can check and reuse it without help.
+**Next up** — Test one complete handoff before promoting Couldya. Can someone open a link, get the right result and pass a useful version on without our help? Start with a photo and repeat with an agent-created function. Fix the failures before expanding the catalog.
+
+## v0.9.2 — Product readiness
+
+- [ ] Start on the homepage with a task in mind. Check that a first-time visitor can find a tool, understand what stays local and tell how to create or share a variation. Record where they hesitate on phone and desktop.
+- [ ] Try a speaker headshot handoff. An organizer shares [a 500 × 500 JPEG recipe capped at 299 KB](https://alijasin.github.io/couldya/#/image/v2/jpeg/299/auto/500x500/crop/50/50). A recipient adjusts the crop, downloads the file and checks the actual format, dimensions and bytes. Repeat the physical phone and impossible-target checks under v0.8.
+- [ ] Find a genuine recurring task, have an agent create an unlisted function and give a second person only the link. Can they inspect it, check an example, use their own inputs and share an edit without changing the original? Check that chat preserves the link and a downloaded package works if it breaks.
+- [ ] Check that sharing excludes private inputs and results. Have the recipient explain what the link exposes, what an agent host can see and which action requests a public listing.
+- [ ] Try a broken link, invalid input and an impossible output limit. Check for an actionable explanation, no stale result and a way to retry without starting over.
+- [ ] Record the outcome, the existing alternative and any coaching needed. Fix blockers, add regression tests and repeat with a fresh participant. Start wider distribution once both handoffs work unaided and we can say what reuse saved.
 
 ## v0.2 field notes
 
@@ -63,21 +72,31 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 - [ ] Check physical phone sharing and remixing in both directions. Try a large camera photo and a target too small to meet.
 - [ ] After the phone trial, design explicit local file selection for image MCP use without granting broad filesystem access.
 
-## v0.9 — Creation, distribution and evidence
+## v0.9 — Creation and evidence
 
 - [x] Support custom forms, bounded functions, unlisted links and portable packages in the protocol, SDK and browser.
 - [x] Let agents create functions over MCP. Replay two [agent trials](evals/README.md#function-creation-trials) in the offline browser with independent cases.
-- [ ] Check whether chat clients preserve long links and whether recipients can recover with a downloaded package.
-
 - [ ] Find two recurring tasks outside image conversion and test whether a second person reuses the settings. Record the current alternative and where sharing helps.
 - [x] Support [public listing requests](CONTRIBUTING.md), attribution, pinned remix parents and independent checks. Replay discovery through MCP.
 - [ ] Observe a real contributor following the GitHub process. Check whether a second person finds the listing using their own words and completes the task.
 - [ ] Accept an outcome as a test case independently of an implementation. Start with a shared size, dimensions and format check for image recipes.
 
-- [ ] Record baseline search results for task queries without the brand name. Include “minify JSON without losing large integers” and “compare two lists offline”.
+## v0.9 — Distribution after the handoff trials
+
+### Sharing and search
+
+- [ ] Make creating, sharing and remixing easy to find on the homepage. Demonstrate a complete handoff with a working example and a clear way to change the settings.
+- [ ] Test one-to-many sharing with an organizer who already sends file requirements. See whether multiple recipients succeed with the same link and whether anyone passes on a variation. Use voluntary feedback without tracking shared links.
 - [x] Generate a static homepage with direct utility links and an agent setup link. Test navigation without JavaScript and verify sitemap coverage.
-- [ ] Give each utility page an example that demonstrates why someone would choose it. Check crawler access, indexing and search visibility separately.
-- [ ] Prepare GitHub, npm and MCP Registry listings. Track each public URL and test the path from listing to first run on a clean machine.
+- [ ] Verify site ownership in Google Search Console and submit [the sitemap](https://alijasin.github.io/couldya/sitemap.xml) with approval. Check crawl access, indexing and rankings separately.
+- [ ] Give each utility page a specific task, a worked example, limitations and a reason to choose it. Record dated search and answer-engine results for unbranded queries such as “minify JSON without losing large integers” and “compare two lists offline”.
+
+### Agent installation and discovery
+
+- [ ] Package a one-command local MCP setup. Test on a clean machine without a source checkout. Keep execution opt-in and explain prerequisites, permissions and removal.
+- [ ] Prepare the GitHub quick start, npm package and [official MCP Registry](https://registry.modelcontextprotocol.io/) metadata. With approval, publish to npm, register the server and verify each public route through a successful first use.
+- [ ] Create an installable agent skill for finding, checking, reusing and creating functions. Test installation from GitHub and discovery on [skills.sh](https://skills.sh/). Document installer telemetry and how to opt out.
+- [ ] Record the first independent user who discovers Couldya without a direct introduction and completes a task. Ask how they found it and whether they used someone else's work. Keep this separate from installs, page views and our own trials.
 
 ## v0.9 — Independent trials and launch checks
 
