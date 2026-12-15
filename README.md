@@ -16,6 +16,8 @@ The recipient selects their own image and taps **Compress image**. Couldya keeps
 
 The link contains only the recipe version, format and size limit. Anyone who has it can reuse it. Sharing doesn’t put a recipe in the public catalog, search or sitemap. See the [SDK example](docs/protocol.md#image-recipes).
 
+For exploratory testing, use the [manual agent trials](evals/README.md). Printing a brief launches no agents. GitHub Actions runs the deterministic checks on its own.
+
 ## Try it on your phone
 
 1. Open the [image converter](https://alijasin.github.io/couldya/tools/image-converter/) in your browser.
