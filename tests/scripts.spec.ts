@@ -14,6 +14,33 @@ test("word counter runs in airplane mode after opening", async ({
   );
 });
 
+test("oversized edits never run a truncated prefix and users can recover offline", async ({
+  page,
+  context,
+}) => {
+  await page.goto((process.env.COULDYA_URL ?? "/") + "#/catalog/json-minifier");
+  const input = page.getByLabel("Input text");
+  const output = page.getByLabel("Output");
+  const run = page.getByRole("button", { name: "Run utility" });
+  await expect(input).toBeVisible();
+  await context.setOffline(true);
+  await input.fill("42");
+  await run.click();
+  await expect(output).toHaveValue("42");
+  await input.selectText();
+  // With native maxLength, the final digit disappears and 12 becomes 1.
+  await page.keyboard.insertText(" ".repeat(199999) + "12");
+  await expect(page.getByRole("alert")).toContainText("unchanged");
+  await expect(input).toHaveValue("42");
+  await expect(output).toHaveCount(0);
+  await expect(run).toBeDisabled();
+  await input.selectText();
+  await page.keyboard.insertText(" ".repeat(199998) + "12");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await run.click();
+  await expect(output).toHaveValue("12");
+});
+
 test("a local script only receives text, stays inert until run and survives reload", async ({
   page,
 }) => {

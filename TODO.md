@@ -42,7 +42,8 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 - [x] Let clients fetch just the selected manifest and verify it against the discovery entry before execution.
 - [x] Run reviewed shared text tools from a [local CLI](apps/cli/couldya.mjs) with bounded input and the offline browser SDK.
 - [x] Let an agent pin a selected manifest digest between CLI discovery and execution. Reject changed packages before consuming input.
-- [ ] Add a JSON minifier that preserves large integers, duplicate keys and string escapes. Test pinned CLI execution and offline use in the browser.
+- [x] Add a [JSON minifier](registry/json-minifier.couldya.json) that preserves large integers, duplicate keys and string escapes. Test pinned CLI execution and offline use in the browser.
+- [x] Reject oversized text edits in the web runner without running a truncated prefix. Test recovery offline.
 - [ ] Test independent agent discovery on three concrete tasks. Compare setup, time and successful outputs against local alternatives.
 - [ ] Define a local MCP adapter that preserves explicit execution, worker limits and per-tool permissions.
 

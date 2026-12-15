@@ -1,6 +1,8 @@
 // Maintainer-owned cases. Only synthetic data may appear in these fixtures.
 import examples from "./examples.json" with { type: "json" };
 
+const invalidJSON = "Invalid JSON. Enter one complete JSON value.";
+
 export const fixtures = {
   "compare-lists": [
     { name: "Public fruit list example", ...examples["compare-lists"] },
@@ -39,6 +41,41 @@ export const fixtures = {
       expected:
         "Found more than two lists. Remove blank lines within each list.",
     },
+  ],
+  "json-minifier": [
+    { name: "Public large order number example", ...examples["json-minifier"] },
+    {
+      name: "Preserves repeated keys, key order and number spelling",
+      text: ' { "9": -0, "2": 1.2300, "9": 6.02E+023, "x": 1e999 } ',
+      expected: '{"9":-0,"2":1.2300,"9":6.02E+023,"x":1e999}',
+    },
+    {
+      name: "Preserves escapes, quoted spaces and Unicode",
+      text: ' [ "a \\" b", "end\\\\", "\\u0020\\t\\n\\/", "🍐  蜜 梨" ] ',
+      expected: '["a \\" b","end\\\\","\\u0020\\t\\n\\/","🍐  蜜 梨"]',
+    },
+    {
+      name: "Removes tabs, spaces and line endings around nested values",
+      text: '\r\n[\ttrue, false, \n null, { "a b" : [ ] } ]\r',
+      expected: '[true,false,null,{"a b":[]}]',
+    },
+    { name: "Accepts a single scalar", text: " null\n", expected: "null" },
+    {
+      name: "Rejects multiple numbers before whitespace removal",
+      text: "1 2",
+      expected: invalidJSON,
+    },
+    {
+      name: "Rejects a trailing comma without echoing input",
+      text: '{"private example":1,}',
+      expected: invalidJSON,
+    },
+    {
+      name: "Rejects non-JSON whitespace outside strings",
+      text: "[1,\u00a02]",
+      expected: invalidJSON,
+    },
+    { name: "Rejects empty input", text: "", expected: invalidJSON },
   ],
   "word-counter": [
     { name: "Public six-word example", ...examples["word-counter"] },

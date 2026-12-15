@@ -3,6 +3,10 @@
     "text": "pear\napple\n\napple\nplum",
     "expected": "Only in A (1)\npear\n\nOnly in B (1)\nplum\n\nIn both (1)\napple"
   },
+  "json-minifier": {
+    "text": "{\n  \"order\": 9007199254740993,\n  \"city\": \"New York\",\n  \"price\": 12.50\n}",
+    "expected": "{\"order\":9007199254740993,\"city\":\"New York\",\"price\":12.50}"
+  },
   "word-counter": {
     "text": "The last train leaves at midnight.",
     "expected": "6 words\nReading time: 1 min"

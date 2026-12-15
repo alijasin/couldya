@@ -34,6 +34,30 @@ test("compare lists offline on a phone and correct a missing separator", async (
   );
 });
 
+test("find the JSON minifier offline and correct a syntax error on a phone", async ({
+  page,
+  context,
+}) => {
+  await page.goto((process.env.COULDYA_URL ?? "/") + "#/catalog");
+  const search = page.getByRole("searchbox");
+  await expect(search).toBeVisible();
+  await context.setOffline(true);
+  await search.fill("minify json");
+  await page.getByRole("link", { name: /JSON minifier/ }).tap();
+  const input = page.getByLabel("Input text");
+  const output = page.getByLabel("Output");
+  const run = page.getByRole("button", { name: "Run utility" });
+  await input.fill('["synthetic",]');
+  await run.tap();
+  await expect(output).toHaveValue(
+    "Invalid JSON. Enter one complete JSON value.",
+  );
+  await input.fill('[ "two  spaces", 1.20e-5, 9007199254740993 ]');
+  await expect(output).toHaveCount(0);
+  await run.tap();
+  await expect(output).toHaveValue('["two  spaces",1.20e-5,9007199254740993]');
+});
+
 test("open converter link on a phone, choose a photo and save offline", async ({
   page,
   context,

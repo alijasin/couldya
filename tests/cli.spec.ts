@@ -57,6 +57,33 @@ test("select a shared text utility from JSON and pipe UTF-8 through the CLI", ()
   });
 });
 
+test("a pinned JSON minifier preserves tokens at the input limit and reports malformed JSON", () => {
+  const entries: DiscoveryEntry[] = JSON.parse(invoke(["list"]).out);
+  const matches = entries.filter((entry) =>
+    /minify.*json/i.test(entry.description),
+  );
+  expect(matches).toHaveLength(1);
+  const { id, manifestSha256 } = matches[0];
+  const args = ["run", id, "--manifest-sha256", manifestSha256];
+  const input =
+    '{ "a": 9007199254740993, "a": -0, "b": "🍐  \\u0020" }'.padStart(200000);
+  expect(invoke(args, input)).toEqual({
+    code: 0,
+    out: '{"a":9007199254740993,"a":-0,"b":"🍐  \\u0020"}',
+    err: "",
+  });
+  expect(invoke(args, input + " ")).toEqual({
+    code: 1,
+    out: "",
+    err: "Text exceeds the input limit.\n",
+  });
+  expect(invoke(args, '{"synthetic": 1 2}')).toEqual({
+    code: 0,
+    out: "Invalid JSON. Enter one complete JSON value.",
+    err: "",
+  });
+});
+
 test("reject unsupported commands and invalid stdin without echoing data", () => {
   const marker = "SYNTHETIC_PRIVATE_INPUT";
   const run = ["run", "word-counter"];

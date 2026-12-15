@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Tool } from "@couldya/sdk";
+import examples from "@couldya/registry/examples" with { type: "json" };
 
 const site = process.env.COULDYA_URL ?? "/";
 const canonical = "https://alijasin.github.io/couldya/";
@@ -72,7 +73,7 @@ test.describe("indexable shared pages", () => {
   });
 });
 
-for (const id of ["word-counter", "compare-lists", "image-converter"]) {
+for (const id of Object.keys(examples)) {
   test(
     "load and run the public example offline for " + id,
     async ({ page, context, request }) => {

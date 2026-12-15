@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "json-minifier",
+  "name": "JSON minifier",
+  "version": "1.0.0",
+  "description": "Minify one JSON value by removing whitespace outside strings. Preserve large numbers, key order, duplicate keys and escapes.",
+  "permissions": [],
+  "recipe": {
+    "kind": "script",
+    "source": "// Validate before stripping whitespace so invalid tokens cannot merge.\ntry {\n  JSON.parse(text);\n} catch (error) {\n  if (!(error instanceof SyntaxError)) throw error;\n  return 'Invalid JSON. Enter one complete JSON value.';\n}\n\n// Copy original spans. Re-encoding the parsed value can round numbers,\n// reorder keys, drop duplicates and rewrite escapes.\nlet quoted = false;\nlet start = 0;\nlet output = '';\nfor (let i = 0; i < text.length; i++) {\n  const ch = text[i];\n  if (quoted && ch === '\\\\') {\n    i++;\n  } else if (ch === '\"') {\n    quoted = !quoted;\n  } else if (!quoted && (ch === ' ' || ch === '\\t' || ch === '\\n' || ch === '\\r')) {\n    if (i > start) output += text.slice(start, i);\n    start = i + 1;\n  }\n}\nreturn output + text.slice(start);"
+  }
+}

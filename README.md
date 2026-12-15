@@ -34,6 +34,12 @@ plum
 
 Only the first list contains `pear`, only the second contains `plum`, and both contain `apple`. The [package](registry/compare-lists.couldya.json) trims each line and matches the remaining text exactly, including case and internal spaces. Repeated items appear once, in first-seen order. Shared items follow the first list's order. One or more blank lines separate the lists.
 
+## Minify JSON
+
+Open [JSON minifier](https://alijasin.github.io/couldya/tools/json-minifier/) and paste one JSON value. The [package](registry/json-minifier.couldya.json) checks syntax, then removes only spaces, tabs and line breaks outside strings. It keeps duplicate keys in order, preserves escapes and leaves numbers such as `9007199254740993` and `12.50` exactly as written.
+
+Malformed input returns the plain text `Invalid JSON. Enter one complete JSON value.` without quoting your input. See [CLI checks](docs/protocol.md#local-cli) for how to handle this result in a pipeline.
+
 ## Run from the command line
 
 The [local CLI](apps/cli/couldya.mjs) lets an agent list and run shared text utilities from a trusted checkout. Follow [Verify and build](#verify-and-build) once with Node.js 24 and `npm ci`. After the build you can disconnect. No preview server is needed.

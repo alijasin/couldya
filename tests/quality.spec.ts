@@ -18,12 +18,12 @@ test("published evidence matches the SDK bytes and normalized manifests", async 
     const report = await (await fetch("./quality.json")).json();
     const catalog = sdk.createCatalog(registry);
     return Promise.all(
-      ["compare-lists", "image-converter", "word-counter"].map(async (id) => {
-        const tool = catalog.get(id);
+      catalog.list().map(async (tool) => {
         return { tool, quality: await catalog.quality(tool, report) };
       }),
     );
   });
+  expect(results.length).toBeGreaterThan(0);
   for (const { tool, quality } of results) {
     expect(quality).toMatchObject({
       id: tool.id,

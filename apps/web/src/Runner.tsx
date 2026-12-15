@@ -45,6 +45,12 @@ export function Runner({ tool, shared }: { tool: Tool; shared: boolean }) {
   );
   const [quality, setQuality] = useState(r.kind === "image" ? r.quality : 90);
   const [text, setText] = useState("");
+  const [editRejected, setEditRejected] = useState(false);
+  function updateText(value: string) {
+    // Native maxLength can silently turn a paste into a different valid input.
+    setEditRejected(value.length > maxText);
+    if (value.length <= maxText) setText(value);
+  }
   const [result, setResult] = useState<Blob | string>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -98,7 +104,7 @@ export function Runner({ tool, shared }: { tool: Tool; shared: boolean }) {
                   const details = event.currentTarget.closest("details");
                   clear();
                   if ("text" in example) {
-                    setText(example.text);
+                    updateText(example.text);
                   } else {
                     setBusy(true);
                     try {
@@ -200,17 +206,24 @@ export function Runner({ tool, shared }: { tool: Tool; shared: boolean }) {
                 placeholder="Paste your text here…"
                 spellCheck={false}
                 value={text}
-                onChange={(e) => setText(e.target.value)}
-                maxLength={maxText}
+                onChange={(e) => updateText(e.target.value)}
               />
             </label>
             <small>
               {r.kind === "text" ? r.steps.join(" → ") : "Isolated script"} ·{" "}
-              {text.length.toLocaleString()} / 200,000 characters
+              {text.length.toLocaleString()} / {maxText.toLocaleString()}{" "}
+              characters
             </small>
+            {editRejected && (
+              <p role="alert">
+                Too much text. Your input is unchanged. Try a shorter edit. Some
+                characters count twice toward the {maxText.toLocaleString()}{" "}
+                limit.
+              </p>
+            )}
             <button
               className="button primary"
-              disabled={!text}
+              disabled={!text || editRejected}
               onClick={() => execute({ text })}
             >
               <Play size={16} />
