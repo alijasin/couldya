@@ -8,6 +8,14 @@ Couldya runs small utilities in your browser. Open **Catalog → Image converter
 
 Try [Compare lists](https://alijasin.github.io/couldya/tools/compare-lists/), [Word counter](https://alijasin.github.io/couldya/tools/word-counter/) or [Image converter](https://alijasin.github.io/couldya/tools/image-converter/) without using personal data. Choose **Try an example → Load example**, then run it. Each shared utility has a permanent page with sample input and expected output. You can read the example without JavaScript.
 
+## Share an image recipe
+
+Open **Publisher → Create an image recipe**. Pick JPEG or WebP and a maximum file size, then choose **Copy recipe link**. You can do this without selecting a photo. Send the link to someone who can reach the same site. A localhost link only works on a machine serving the app at that address.
+
+The recipient selects their own image and taps **Compress image**. Couldya keeps its dimensions and checks the encoded file against the limit (1 KB = 1,000 bytes). If the encoder misses the target, try a higher limit or another format. **Remix recipe** creates a new link when you change the settings. **Download package** saves a portable copy for the local publisher.
+
+The link contains only the recipe version, format and size limit. Anyone who has it can reuse it. Sharing doesn’t put a recipe in the public catalog, search or sitemap. See the [SDK example](docs/protocol.md#image-recipes).
+
 ## Try it on your phone
 
 1. Open the [image converter](https://alijasin.github.io/couldya/tools/image-converter/) in your browser.
@@ -39,6 +47,24 @@ Only the first list contains `pear`, only the second contains `plum`, and both c
 Open [JSON minifier](https://alijasin.github.io/couldya/tools/json-minifier/) and paste one JSON value. The [package](registry/json-minifier.couldya.json) checks syntax, then removes only spaces, tabs and line breaks outside strings. It keeps duplicate keys in order, preserves escapes and leaves numbers such as `9007199254740993` and `12.50` exactly as written.
 
 Malformed input returns the plain text `Invalid JSON. Enter one complete JSON value.` without quoting your input. See [CLI checks](docs/protocol.md#local-cli) for how to handle this result in a pipeline.
+
+## Connect a local agent with MCP
+
+The [local MCP server](apps/mcp/server.mjs) offers Word counter, Compare lists and JSON minifier over standard input and output. It runs on the machine that starts it, with no listening port or hosted execution service.
+
+Use a reviewed checkout, Node.js 24 and `npm ci`. On Windows the runner uses Edge by default. Elsewhere install Chromium with `npx playwright install chromium`. From the project root, choose one setup command.
+
+```sh
+# Search and inspect only
+npm run setup:mcp
+
+# Also let the connected client run reviewed text utilities
+npm run setup:mcp -- --allow-run
+```
+
+Setup builds and checks the local artifacts, then prints a configuration with absolute paths. Add the printed `couldya` entry to your client's MCP servers and reconnect. Setup leaves client settings unchanged. For clients with separate fields, use the printed command and argument list. After building, `node apps/mcp/config.mjs` prints the configuration again, with the same optional flag.
+
+Try asking the connected agent to “Find a utility to minify JSON, inspect its checks, then run it on `[ 9007199254740993, 12.50 ]`.” Expect `[9007199254740993,12.50]`. The agent host can see the input and result. Use synthetic data when testing. See [MCP access and privacy](docs/protocol.md#local-mcp) for the approval model.
 
 ## Run from the command line
 

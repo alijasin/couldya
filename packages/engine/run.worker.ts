@@ -6,6 +6,7 @@ import {
   maxImageSide,
 } from "@couldya/protocol/limits";
 import type { Job } from "@couldya/protocol";
+import { encodeImage } from "./encode";
 async function run(job: Exclude<Job, { kind: "script" }>) {
   if (job.kind === "text") return transform(job.text, job.steps);
   const { file, quality, format } = job;
@@ -31,13 +32,7 @@ async function run(job: Exclude<Job, { kind: "script" }>) {
       ctx.fillRect(0, 0, width, height);
     }
     ctx.drawImage(bitmap, 0, 0);
-    const type = "image/" + format;
-    const blob = await canvas.convertToBlob({ type, quality: quality / 100 });
-    if (blob.type !== type)
-      throw Error(
-        "This browser cannot encode " + format + ". Try another format.",
-      );
-    return blob;
+    return await encodeImage(canvas, format, quality, job.maxOutputKB);
   } finally {
     bitmap.close();
   }

@@ -1,7 +1,7 @@
 {
   "name": "couldya",
   "private": true,
-  "version": "0.7.0-alpha.7",
+  "version": "0.8.0-alpha.1",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -9,10 +9,13 @@
     "build": "npm test && npm run build:api && tsc --noEmit && node --test registry/quality.test.mjs && vite build && node registry/pages.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:e2e": "playwright test",
+    "setup:mcp": "npm run build && node apps/mcp/config.mjs",
     "preview": "vite preview",
     "build:api": "vite build --config vite.sdk.ts && node registry/generate.mjs"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.5.0",
+    "@modelcontextprotocol/server": "2.5.0",
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
@@ -20,7 +23,8 @@
     "@vitejs/plugin-react": "^6.3.1",
     "prettier": "^3.10.3",
     "typescript": "^7.0.2",
-    "vite": "^8.4.3"
+    "vite": "^8.4.3",
+    "zod": "4.6.7"
   },
   "workspaces": [
     "apps/*",

@@ -2,6 +2,8 @@
 
 Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the longer term.
 
+**Next up** — Try sharing a size limit between a desktop and a phone. Keep public discovery separate from sharing a link.
+
 ## v0.2 field notes
 
 - [x] Publish on GitHub Pages with automated browser tests.
@@ -46,12 +48,41 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 - [x] Reject oversized text edits in the web runner without running a truncated prefix. Test recovery offline.
 - [x] Run each text example offline in the [standalone SDK client](docs/example.html). Preserve separate drafts and cancel outdated runs.
 - [x] Search local discovery metadata from the CLI with the SDK's catalog matching rules. Preserve pins through selection.
-- [ ] Test independent agent discovery on three concrete tasks. Compare setup, time and successful outputs against local alternatives.
-- [ ] Define a local MCP adapter that preserves explicit execution, worker limits and per-tool permissions.
+- [x] Implement local MCP `search` and `inspect` using SDK metadata and versioned evidence. Return the manifest hash and show unknown evidence explicitly. Neither operation starts a worker.
+- [x] Implement `run` for authorized, pinned text utilities. Reuse SDK verification, input bounds, cancellation and worker isolation. Test stale pins, denied execution and errors that must keep input private.
+- [x] Document prerequisites, setup and what the agent host can see. Verify all three text examples with a [fresh MCP client](tests/mcp.spec.ts), network calls blocked in the test server and offline browser contexts.
 
-## Next
+## v0.8 — Create and share
 
+- [x] Generate strict image recipes, settings-only links and portable packages with the public SDK.
+- [x] Measure output bytes, preserve dimensions and report a missed target. Allow remixing without changing the original link.
+- [ ] Check physical phone sharing and remixing in both directions. Try a large camera photo and a target too small to meet.
+
+## v0.9 — Distribution and evidence
+
+- [ ] Document a separate listing request through GitHub, including attribution and handling near-duplicates.
+- [ ] Accept an outcome as a test case independently of an implementation. Start with a shared size, dimensions and format check for image recipes.
+
+- [ ] Record baseline search results for task queries without the brand name. Include “minify JSON without losing large integers” and “compare two lists offline”.
+- [ ] Generate a static homepage with direct utility links and an agent setup link. Test navigation without JavaScript and verify sitemap coverage.
+- [ ] Give each utility page an example that demonstrates why someone would choose it. Check crawler access, indexing and search visibility separately.
+- [ ] Prepare GitHub, npm and MCP Registry listings. Track each public URL and test the path from listing to first run on a clean machine.
+
+## v0.9 — Independent trials and launch checks
+
+- [ ] Prepare synthetic inputs and expected outputs for comparing two lists, minifying JSON with large integers and counting words in mixed whitespace.
+- [ ] Run each task in fresh sessions with Couldya connected, named only or unmentioned. Keep alternatives available. Record discovery route, choice, setup, time, correctness and failures. Compare with a local solution.
+- [ ] Watch first-time users complete real tasks on phone and desktop. Review keyboard and screen reader access, worker isolation and startup performance.
+- [ ] Add offline cold starts and test a fresh launch separately from running an already loaded page offline.
+
+## v1.0 — Launch
+
+- [ ] Grow from four to 25 useful shared utilities. For each candidate, record a real task, an existing alternative and a concrete benefit before building it.
+- [ ] Verify each shared utility has inspectable source, a runnable example and matching test evidence. Check setup and contribution instructions from a clean checkout.
+
+## v1.x and beyond
+
+- [ ] Use a requested utility to test agent-assisted package creation, local validation and a human-reviewed GitHub submission.
 - [ ] Explore portable identity as a utility. Decide what a user can export between clients and how to keep identity optional.
 - [ ] Before third-party publishing, define publisher namespaces, immutable release identifiers and how clients approve changes to trusted code.
 - [ ] Before enabling connected utilities, label network reads, external processing and sensitive permissions separately. Require consent before handing over data.
-- [ ] v0.9 — Add offline cold starts and distinguish them from running a loaded page offline.

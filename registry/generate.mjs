@@ -7,6 +7,7 @@ import {
 } from "node:fs";
 import { discoveryEntry, packageSchema, parsePackage } from "@couldya/protocol";
 import { createHash } from "node:crypto";
+import { runnerDigest } from "./runner-build.ts";
 const root = new URL("./", import.meta.url);
 const api = new URL("./generated/api/v1/", root);
 const sdkSha256 = createHash("sha256")
@@ -37,6 +38,7 @@ const entries = tools.map((tool) => {
 });
 const discovery = {
   version: 1,
+  runnerBuild: runnerDigest(),
   execution: {
     runtime: "browser",
     local: true,

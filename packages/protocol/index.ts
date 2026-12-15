@@ -17,6 +17,7 @@ export const steps = [
   "lowercase",
 ] as const;
 const format = z.enum(["webp", "jpeg", "png"]);
+export const maxOutputKB = z.number().int().min(1).max(20_000);
 const label = (max: number) =>
   z
     .string()
@@ -52,6 +53,7 @@ export const schema = z.strictObject({
         .refine((a) => new Set(a).size === a.length, "Remove repeated formats")
         .meta({ uniqueItems: true }),
       quality: z.number().int().min(1).max(100),
+      maxOutputKB: maxOutputKB.optional(),
     }),
     z.strictObject({
       kind: z.literal("text"),
@@ -97,6 +99,9 @@ export function describeTool(value: Tool) {
         formats: recipe.formats,
         defaultFormat: recipe.formats[0],
         defaultQuality: recipe.quality,
+        ...(recipe.maxOutputKB !== undefined && {
+          maxOutputKB: recipe.maxOutputKB,
+        }),
       },
     };
   }
@@ -147,7 +152,13 @@ export type Format = z.infer<typeof format>;
 export type Input =
   { text: string } | { file: File; format?: Format; quality?: number };
 export type Job =
-  | { kind: "image"; file: File; format: Format; quality: number }
+  | {
+      kind: "image";
+      file: File;
+      format: Format;
+      quality: number;
+      maxOutputKB?: number;
+    }
   | { kind: "script"; text: string; source: string }
   | { kind: "text"; text: string; steps: (typeof steps)[number][] };
 export function packageSchema() {

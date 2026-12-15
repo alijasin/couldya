@@ -14,8 +14,10 @@ export {
   type QualityReport,
 } from "@couldya/protocol";
 export { run } from "@couldya/engine";
+export { imageRecipe, parseImageRecipe } from "./imageRecipe";
 export {
   createCatalog,
+  qualityForBuild,
   searchMetadata,
   runnerBuild,
   manifestSha256,

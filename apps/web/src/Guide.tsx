@@ -32,7 +32,8 @@ export function Guide({ examples }: { examples: Tool[] }) {
         </p>
         <p>
           <b>Image</b> takes a list of output formats and a default quality from
-          1 to 100.
+          1 to 100. Add <code>maxOutputKB</code> (1–20,000) to set a file size
+          limit. JPEG and WebP can lower quality to fit.
         </p>
         <pre>{JSON.stringify(examples[0].recipe, null, 2)}</pre>
         <p>

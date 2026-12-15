@@ -228,6 +228,35 @@ p {
   opacity: 0.55;
   cursor: default;
 }
+.create-image {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #fff3e5;
+  border: 1px solid #f1d7bc;
+  border-radius: 18px;
+  padding: 20px 24px;
+  margin-bottom: 22px;
+}
+.create-image:hover {
+  background: #ffead2;
+}
+.create-image p {
+  margin-top: 4px;
+  font-size: 15px;
+  color: #665340;
+}
+.create-image > svg {
+  margin-left: auto;
+}
+.recipe-link {
+  margin-top: 16px;
+  font-size: 16px;
+}
+.settings .limit {
+  font-size: 16px;
+  min-width: 0;
+}
 .grid {
   display: grid;
   grid-template-columns: 1.82fr 1fr;
@@ -574,6 +603,7 @@ fieldset {
 }
 .settings label {
   flex: 1;
+  min-width: 0;
 }
 .runner label:not(.button) {
   display: grid;
@@ -581,6 +611,8 @@ fieldset {
   font-size: 14px;
   font-weight: 650;
 }
+.recipe-link,
+.limit,
 textarea,
 select {
   border: 1px solid #cecec5;

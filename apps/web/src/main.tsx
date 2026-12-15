@@ -5,6 +5,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   HardDrive,
+  ImageDown,
   LayoutGrid,
   PackagePlus,
   ShieldCheck,
@@ -20,6 +21,7 @@ import {
 } from "@couldya/sdk";
 import { Badge, Examples, FileZone, message, PackageLink } from "./ui";
 import { Runner } from "./Runner";
+import { ImageStudio } from "./ImageStudio";
 import { Guide, Checks } from "./Guide";
 import { Scorecard } from "./Scorecard";
 import { CatalogFilters } from "./CatalogFilters";
@@ -88,6 +90,7 @@ function App() {
   }, []);
   const all = useMemo(() => store.list(local), [local]);
   const catalog = page.startsWith("#/catalog");
+  const image = page === "#/image" || page.startsWith("#/image/");
   const current = all.find((t) => page === "#/catalog/" + t.id);
   const results =
     catalog && !current && (filters.query || filters.input)
@@ -123,53 +126,78 @@ function App() {
     }
   }
   const isShared = current && store.isShared(current.id);
-  const title = tool
-    ? current
-      ? "Run utility"
-      : "Review package"
-    : catalog
-      ? "Catalog"
-      : "Publish a utility";
+  const title = image
+    ? "Image recipe"
+    : tool
+      ? current
+        ? "Run utility"
+        : "Review package"
+      : catalog
+        ? "Catalog"
+        : "Publish a utility";
   useEffect(() => {
     document.title = (tool?.name ?? title) + " · Couldya";
   }, [title, tool]);
-  return (
-    <>
-      <header>
-        <div className="wrap">
+  const header = (
+    <header>
+      <div className="wrap">
+        <a
+          href="#/"
+          className="brand"
+          onClick={() => {
+            setDraft(undefined);
+            setError("");
+          }}
+        >
+          <img src={logo} alt="" />
+          Couldya
+        </a>
+        <nav>
           <a
             href="#/"
-            className="brand"
+            aria-current={!catalog && !image ? "page" : undefined}
             onClick={() => {
               setDraft(undefined);
               setError("");
             }}
           >
-            <img src={logo} alt="" />
-            Couldya
+            <PackagePlus />
+            Publisher
           </a>
-          <nav>
-            <a
-              href="#/"
-              aria-current={!catalog ? "page" : undefined}
-              onClick={() => {
-                setDraft(undefined);
-                setError("");
-              }}
-            >
-              <PackagePlus />
-              Publisher
-            </a>
-            <a href="#/catalog" aria-current={catalog ? "page" : undefined}>
-              <LayoutGrid />
-              Catalog <span>{all.length}</span>
-            </a>
-          </nav>
-          <a className="github" href={repo} target="_blank" rel="noreferrer">
-            GitHub <ArrowUpRight size={17} />
+          <a href="#/catalog" aria-current={catalog ? "page" : undefined}>
+            <LayoutGrid />
+            Catalog <span>{all.length}</span>
           </a>
-        </div>
-      </header>
+        </nav>
+        <a className="github" href={repo} target="_blank" rel="noreferrer">
+          GitHub <ArrowUpRight size={17} />
+        </a>
+      </div>
+    </header>
+  );
+  const footer = (
+    <footer className="wrap">
+      <span>
+        <HardDrive size={16} />
+        Browser storage · {local.length} local{" "}
+        {local.length === 1 ? "utility" : "utilities"}
+      </span>
+      <a href={repo + "/blob/master/LICENSE"} target="_blank" rel="noreferrer">
+        MIT License <ArrowUpRight size={15} />
+      </a>
+    </footer>
+  );
+  if (image)
+    return (
+      <>
+        {header}
+        <ImageStudio key={page} page={page} home={home} />
+        {footer}
+      </>
+    );
+  return (
+    <>
+      {header}
       <main className="wrap">
         {tool && (
           <button
@@ -231,6 +259,11 @@ function App() {
             <aside>
               <section className="panel details">
                 <Checks tool={tool} />
+                {tool.recipe.kind === "image" && (
+                  <a href="#/image" className="button">
+                    <ImageDown size={18} /> Create a size recipe
+                  </a>
+                )}
                 {!current && <Scorecard catalog={store} tool={tool} />}
                 <hr />
                 {current ? (
@@ -357,49 +390,51 @@ function App() {
             )}
           </section>
         ) : (
-          <div className="grid">
-            <FileZone
-              large
-              title="Drop a package here"
-              accept=".json,application/json"
-              onPick={upload}
-            >
-              <code>.couldya.json</code> · Up to 16 KB
-            </FileZone>
-            <aside>
-              <section className="panel">
-                <h2>Starter packages</h2>
-                <p>Preview or download a template.</p>
-                <Examples tools={examples} open={preview} />
-              </section>
-              <section className="privacy">
-                <ShieldCheck size={24} />
-                <div>
-                  <h3>Local by design</h3>
-                  <p>
-                    Your files stay on this device. Packages run in your browser
-                    without network access.
-                  </p>
-                </div>
-              </section>
-            </aside>
-          </div>
+          <>
+            <a className="create-image" href="#/image">
+              <span className="badge photo">
+                <ImageDown />
+              </span>
+              <div>
+                <h2>Create an image recipe</h2>
+                <p>
+                  Set a size limit and share a reusable link. Your photo stays
+                  on this device.
+                </p>
+              </div>
+              <ArrowRight />
+            </a>
+            <div className="grid">
+              <FileZone
+                large
+                title="Drop a package here"
+                accept=".json,application/json"
+                onPick={upload}
+              >
+                <code>.couldya.json</code> · Up to 16 KB
+              </FileZone>
+              <aside>
+                <section className="panel">
+                  <h2>Starter packages</h2>
+                  <p>Preview or download a template.</p>
+                  <Examples tools={examples} open={preview} />
+                </section>
+                <section className="privacy">
+                  <ShieldCheck size={24} />
+                  <div>
+                    <h3>Local by design</h3>
+                    <p>
+                      Your files stay on this device. Packages run in your
+                      browser without network access.
+                    </p>
+                  </div>
+                </section>
+              </aside>
+            </div>
+          </>
         )}
       </main>
-      <footer className="wrap">
-        <span>
-          <HardDrive size={16} />
-          Browser storage · {local.length} local{" "}
-          {local.length === 1 ? "utility" : "utilities"}
-        </span>
-        <a
-          href={repo + "/blob/master/LICENSE"}
-          target="_blank"
-          rel="noreferrer"
-        >
-          MIT License <ArrowUpRight size={15} />
-        </a>
-      </footer>
+      {footer}
     </>
   );
 }

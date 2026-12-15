@@ -4,34 +4,74 @@ Build once. Run locally. Share the result.
 
 Our [founding principles](PHILOSOPHY.md) apply throughout. The [demo](https://alijasin.github.io/couldya/) is open for early testing. Our [to-do list](TODO.md) tracks current work and feedback. Later milestones describe our direction, with less certainty further out.
 
-## v0.x — Build the foundation and start reaching users
+**Current milestone — v0.8, create and share.** Can someone turn a recurring problem into a reusable utility before we have an audience? Start with a file size limit and a shareable image recipe. Keep the four reviewed tools in the [catalog](https://alijasin.github.io/couldya/#/catalog) separate from unlisted links.
 
-| Version | Product | How people and agents find or evaluate it |
-| --- | --- | --- |
-| 0.1 | Local publisher, recipe format, catalog, image converter and text cleaner | Public source and downloadable examples |
-| 0.2 | Public deployment, automated releases and mobile testing | Publish a live demo and a short walkthrough. Invite early testers with a real task. |
-| 0.3 | Isolated execution for independently authored utilities | Document the execution model, permissions and limits. |
-| 0.4 | Protocol-first architecture, developer SDK and machine-readable specification | Publish a catalog and a reference client independent of React. |
-| 0.5 | Automated tests, benchmarks and quality scorecards | Show versioned results and known limitations on each utility page. |
-| 0.6 | Search, categories and permanent utility URLs | Give each task an indexable page with sample inputs, outputs and a direct way to try it. Publish a sitemap. |
-| 0.7 | Machine-readable discovery and local execution through MCP | Publish setup instructions and a searchable catalog with schemas, permissions and costs. Submit to relevant registries and test discovery from a fresh client. |
-| 0.8 | Agent-assisted publishing and validation | Demonstrate an agent creating, testing and proposing a package for review. |
-| 0.9 | Security review, accessibility, offline installation and performance | Run a public beta. Watch first-time users and agents attempt tasks without coaching. |
+## v0.1–0.6 — Shipped
+
+| Version | What works |
+| --- | --- |
+| 0.1 | Local publisher, recipe format, catalog, image converter and text cleaner starter |
+| 0.2 | Public deployment, automated releases and a successful image conversion on a Solana Seeker |
+| 0.3 | Isolated text scripts with memory and time limits. Loaded utilities run offline. |
+| 0.4 | Package schema, public SDK, machine-readable catalog and [independent HTML client](https://alijasin.github.io/couldya/api/v1/example.html) |
+| 0.5 | Mobile scorecards with checks tied to a specific manifest and runner build |
+| 0.6 | Catalog search, input filters, permanent utility pages, runnable examples and a sitemap |
+
+## v0.7 — Can an agent use Couldya?
+
+The [discovery index](https://alijasin.github.io/couldya/api/v1/discovery.json) lets a client search metadata before loading code. The [local CLI](docs/protocol.md#local-cli) can pin a selection to the exact manifest reviewed.
+
+The [local Model Context Protocol (MCP) adapter](docs/protocol.md#local-mcp) uses the same SDK. One setup command builds the artifacts and prints the configuration for a compatible client. Execution requires an explicit startup flag.
+
+- `search` finds candidates by task, with no execution.
+- `inspect` shows input and output types, limits, permissions, cost, version, manifest hash and matching test evidence.
+- `run` executes an explicitly authorized selection in the bounded local worker. A changed manifest requires a fresh decision.
+
+**Verified locally.** A fresh MCP client ran all three text examples offline after setup. Tests also cover denied execution, changed selections and cancellation. The agent host can see tool arguments and results even when a utility runs locally.
+
+## v0.8 — Can someone else reuse a solution?
+
+An organizer specifies an image format and size limit. A recipient opens the link, chooses a local photo and gets a file within the limit or a clear explanation of the miss. They can remix the settings and share a new link. Each link carries settings only. Public indexing requires a separate review.
+
+**Ready when** two people on different devices can exchange and remix a recipe without accounts, sharing their files or editing JSON. Verify offline operation after loading. Check actual bytes and dimensions on both devices.
+
+## v0.9 — Can people and agents find Couldya?
+
+Let contributors propose a public listing through GitHub. Require a reproducible example and check the claimed outcome against independent fixtures. Group solutions by task. Give credit for reusable tests as well as implementations. Keep author history, measured results and recommendations separate.
+
+Make the homepage useful without JavaScript. Link directly to each utility and show what it solves, a working example, privacy limits and a path to the SDK or MCP setup. Start with specific tasks such as minifying JSON without rounding large integers.
+
+Work on two routes in parallel. For search and answer engines (SEO and AEO), make pages easy to crawl and check which task queries surface them. For developers and agent clients, make the integration easy to find through GitHub, npm and the MCP Registry. Record which listings are actually live.
+
+**Ready when** a crawler can follow ordinary links from the homepage to every shared utility and a developer can follow a public listing through setup to a successful run. Record baseline search results for task queries that omit the Couldya name. Track indexing and ranking separately from page availability.
+
+### Would an independent agent choose Couldya?
+
+Use the same three realistic tasks in fresh sessions. Keep the model, task wording and available alternatives consistent, including the option to write a script. Start testing tool choice as soon as MCP works. Test unaided discovery once there are public routes to find us.
+
+| Starting point | What we want to learn |
+| --- | --- |
+| Already connected, no prompt to use Couldya | Does the agent choose the right utility and produce a correct result? |
+| Given the name only | Can it find trustworthy setup instructions, request approval and connect? |
+| Given the task only | Does it discover Couldya on its own? Where did it look first? |
+
+**Ready when** we can explain where each attempt succeeded or failed and compare setup effort, time and correctness against a local alternative. Record whether the agent even looked for a tool. If it solved the task directly, improving search rankings alone would have made little difference. Run a human beta alongside this work, including accessibility, security, performance and offline cold starts.
 
 ## v1.0 — A dependable utility platform
 
-Release when 25 useful utilities work through a stable package specification, with local execution by default, documented agent access, inspectable source and test results. People can run browser tools without an account or installation. External contributors can submit packages through GitHub.
+Launch publicly with 25 useful utilities, a stable package specification, local execution by default, documented agent access, inspectable source and test results. Prioritize recurring tasks where Couldya saves work or avoids a demonstrated error. People can run browser tools without an account or installation. External contributors can submit packages through GitHub.
 
 ## v1.x — Earn repeat use
 
 Stay on 1.x while we establish reach. Keep shipping useful releases, fixing failures and improving discovery. The audience goal belongs here so we can launch 1.0 when the product is ready.
 
 - **Human discovery.** Pick one task at a time. Share a working example where people already ask for help with it. Learn how they describe the problem and improve the page accordingly.
-- **Agent discovery.** Test whether an agent with access to the catalog can find the right tool from a plain-language request, inspect its permissions and produce a correct result. Separately test how developers discover and connect Couldya in the first place.
+- **Agent discovery.** Repeat the v0.9 experiments as tools and distribution channels change. Track which routes lead to a second successful use.
+- **Agent-assisted publishing.** Once users request missing tools, demonstrate an agent creating a package, testing it locally and proposing it for human review through GitHub.
 - **Retention.** Look for a second successful use on another day. Track where discovery, setup or execution breaks down. Visits, crawler requests, stars and our own test runs don't count as returning users.
 - **Privacy.** Use voluntary feedback or opt-in reporting. Keep input files, prompts and outputs private. Report users, installations and agent integrations separately, and label estimates clearly.
 
-**Review v2 readiness when 100 people outside our own circle have returned to use Couldya.** Also look for independent repeat use through agent clients and requests from external creators to publish. If demand is weak, improve the existing tools and distribution before taking on marketplace costs. The number triggers a review, not an automatic launch.
+**Review v2 readiness when 100 people outside our own circle have returned to use Couldya.** Also look for independent repeat use through agent clients and requests from external creators to publish. If demand is weak, improve the existing tools and distribution before taking on marketplace costs.
 
 ## v2.0 — Independent publishing
 

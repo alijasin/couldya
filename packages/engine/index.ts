@@ -21,7 +21,13 @@ function prepare(tool: Tool, input: Input): Job {
       throw Error("Unsupported output format.");
     if (!Number.isInteger(quality) || quality < 1 || quality > 100)
       throw Error("Quality must be 1–100.");
-    return { kind: "image", file: input.file, format, quality };
+    return {
+      kind: "image",
+      file: input.file,
+      format,
+      quality,
+      maxOutputKB: recipe.maxOutputKB,
+    };
   }
   if (
     !("text" in input) ||

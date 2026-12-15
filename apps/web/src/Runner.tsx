@@ -11,7 +11,7 @@ import {
 import { FileZone, message, PrivacyBadge } from "./ui";
 import examples from "@couldya/registry/examples";
 
-function Result({ blob, name }: { blob: Blob; name: string }) {
+export function Result({ blob, name }: { blob: Blob; name: string }) {
   const [url, setUrl] = useState("");
   useEffect(() => {
     const u = URL.createObjectURL(blob);
@@ -28,11 +28,84 @@ function Result({ blob, name }: { blob: Blob; name: string }) {
       >
         <Download size={17} />
         Download {blob.type.split("/")[1].toUpperCase()} ·{" "}
-        {Math.ceil(blob.size / 1024)} KB
+        {Math.ceil(blob.size / 1000)} KB
       </a>
     </div>
   );
 }
+
+export function ImagePicker({
+  file,
+  onChange,
+}: {
+  file?: File;
+  onChange: (file?: File) => void;
+}) {
+  return file ? (
+    <div className="selected">
+      <strong>{file.name}</strong>
+      <button
+        className="icon"
+        aria-label="Remove image"
+        onClick={() => {
+          onChange(undefined);
+        }}
+      >
+        <X size={18} />
+      </button>
+    </div>
+  ) : (
+    <FileZone
+      camera
+      title="Drop an image here"
+      button="Choose image"
+      accept="image/png,image/jpeg,image/webp"
+      onPick={onChange}
+    >
+      PNG, JPEG or WebP · Up to 20 MB
+    </FileZone>
+  );
+}
+
+export function useExecution() {
+  const [result, setResult] = useState<Blob | string>();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const active = useRef<AbortController | null>(null);
+  useEffect(() => () => active.current?.abort(), []);
+  function clear() {
+    setResult(undefined);
+    setError("");
+    setCopied(false);
+  }
+  async function execute(tool: Tool, input: Input) {
+    clear();
+    const controller = new AbortController();
+    active.current = controller;
+    setBusy(true);
+    try {
+      const output = await run(tool, input, { signal: controller.signal });
+      if (!controller.signal.aborted) setResult(output);
+    } catch (error) {
+      if (!controller.signal.aborted) setError(message(error));
+    } finally {
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
+  return {
+    result,
+    error,
+    setError,
+    busy,
+    setBusy,
+    copied,
+    setCopied,
+    clear,
+    execute,
+  };
+}
+
 export function Runner({ tool, shared }: { tool: Tool; shared: boolean }) {
   const r = tool.recipe;
   const example =
@@ -51,31 +124,17 @@ export function Runner({ tool, shared }: { tool: Tool; shared: boolean }) {
     setEditRejected(value.length > maxText);
     if (value.length <= maxText) setText(value);
   }
-  const [result, setResult] = useState<Blob | string>();
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const active = useRef<AbortController | null>(null);
-  useEffect(() => () => active.current?.abort(), []);
-  function clear() {
-    setResult(undefined);
-    setError("");
-    setCopied(false);
-  }
-  async function execute(input: Input) {
-    clear();
-    const controller = new AbortController();
-    active.current = controller;
-    setBusy(true);
-    try {
-      const output = await run(tool, input, { signal: controller.signal });
-      if (!controller.signal.aborted) setResult(output);
-    } catch (error) {
-      if (!controller.signal.aborted) setError(message(error));
-    } finally {
-      if (!controller.signal.aborted) setBusy(false);
-    }
-  }
+  const {
+    result,
+    error,
+    setError,
+    busy,
+    setBusy,
+    copied,
+    setCopied,
+    clear,
+    execute,
+  } = useExecution();
   return (
     <div className="runner">
       <PrivacyBadge image={r.kind === "image"} />
@@ -130,34 +189,13 @@ export function Runner({ tool, shared }: { tool: Tool; shared: boolean }) {
         )}
         {r.kind === "image" ? (
           <>
-            {file ? (
-              <div className="selected">
-                <strong>{file.name}</strong>
-                <button
-                  className="icon"
-                  aria-label="Remove image"
-                  onClick={() => {
-                    setFile(undefined);
-                    clear();
-                  }}
-                >
-                  <X size={18} />
-                </button>
-              </div>
-            ) : (
-              <FileZone
-                camera
-                title="Drop an image here"
-                button="Choose image"
-                accept="image/png,image/jpeg,image/webp"
-                onPick={(f) => {
-                  clear();
-                  setFile(f);
-                }}
-              >
-                PNG, JPEG or WebP · Up to 20 MB
-              </FileZone>
-            )}
+            <ImagePicker
+              file={file}
+              onChange={(f) => {
+                clear();
+                setFile(f);
+              }}
+            />
             <div className="settings">
               <label>
                 Convert to
@@ -174,7 +212,7 @@ export function Runner({ tool, shared }: { tool: Tool; shared: boolean }) {
               </label>
               {format !== "png" && (
                 <label>
-                  Quality · {quality}%
+                  {r.maxOutputKB ? "Max quality" : "Quality"} · {quality}%
                   <input
                     type="range"
                     min="1"
@@ -185,6 +223,9 @@ export function Runner({ tool, shared }: { tool: Tool; shared: boolean }) {
                 </label>
               )}
             </div>
+            {r.maxOutputKB && (
+              <strong>Up to {r.maxOutputKB} KB · Original dimensions</strong>
+            )}
             <small>
               Still images only. JPEG uses a white background. Metadata may be
               removed.
@@ -192,7 +233,7 @@ export function Runner({ tool, shared }: { tool: Tool; shared: boolean }) {
             <button
               className="button primary"
               disabled={!file}
-              onClick={() => file && execute({ file, quality, format })}
+              onClick={() => file && execute(tool, { file, quality, format })}
             >
               <Play size={16} />
               {busy ? "Working…" : "Convert image"}
@@ -224,7 +265,7 @@ export function Runner({ tool, shared }: { tool: Tool; shared: boolean }) {
             <button
               className="button primary"
               disabled={!text || editRejected}
-              onClick={() => execute({ text })}
+              onClick={() => execute(tool, { text })}
             >
               <Play size={16} />
               {busy ? "Working…" : "Run utility"}

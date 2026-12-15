@@ -13,3 +13,4 @@ We want a public commons of executable knowledge. When someone solves a problem,
 9. **Preserve the public good.** Keep costs transparent and tips optional. Payment must never buy a better trust score.
 10. **Make every release useful on its own.** If development stopped tomorrow, the work should still help someone.
 11. **Protocol first.** Make every capability programmatically accessible. Our own interfaces use the same public APIs and specifications available to everyone else. Humans, agents and third-party applications are equally legitimate clients. No privileged first-party interfaces.
+12. **Separate publishing from indexing.** Anyone can share a supported recipe by link. Public catalog inclusion is a separate decision. A remix earns its own evidence, and sharing alone never grants a recommendation.

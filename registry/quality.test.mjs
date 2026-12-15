@@ -77,6 +77,10 @@ test(
       },
       { registry, fixtures },
     );
+    const discovery = JSON.parse(
+      readFileSync(new URL("discovery.json", api), "utf8"),
+    );
+    assert.equal(discovery.runnerBuild, evidence.runnerBuild);
     const report = reportSchema.parse({
       version: 1,
       browser: (channel || "chromium") + " " + browser.version(),

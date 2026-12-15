@@ -123,17 +123,10 @@ const quality = api + "quality.json";
 const discovery = api + "discovery.json";
 function copyBuild(
   cwd: string,
-  files = [
-    cli,
-    "scripts/offline-browser.mjs",
-    discovery,
-    sdk,
-    manifest,
-    quality,
-  ],
+  files = ["scripts/offline-browser.mjs", discovery, sdk, manifest, quality],
 ) {
   const path = (file: string) => join(cwd, file);
-  for (const file of files) {
+  for (const file of [cli, "apps/local/text.mjs", ...files]) {
     mkdirSync(dirname(path(file)), { recursive: true });
     copyFileSync(file, path(file));
   }
@@ -142,7 +135,7 @@ function copyBuild(
 
 test("CLI queries need only discovery metadata and preserve the original entries", ({}, info) => {
   const cwd = info.outputPath("metadata");
-  copyBuild(cwd, [cli, discovery]);
+  copyBuild(cwd, [discovery]);
   const all = invoke(["list"], "", cwd);
   const entries: DiscoveryEntry[] = JSON.parse(all.out);
   const search = (query: string) =>

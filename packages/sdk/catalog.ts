@@ -85,6 +85,37 @@ export function searchMetadata<
   });
 }
 
+/** Match verified manifest evidence against an independently supplied build. */
+export async function qualityForBuild(
+  tool: Tool,
+  evidence: unknown,
+  build: { runnerBuild: unknown; sdkSha256: unknown },
+) {
+  if (!globalThis.crypto?.subtle) return null;
+  const { runnerBuild, sdkSha256 } = build;
+  const parsed = reportSchema.safeParse(evidence);
+  if (
+    !parsed.success ||
+    parsed.data.runnerBuild !== runnerBuild ||
+    parsed.data.sdkSha256 !== sdkSha256
+  )
+    return null;
+  const matches = parsed.data.results.filter((entry) => entry.id === tool.id);
+  const result = matches[0];
+  if (
+    matches.length !== 1 ||
+    result.version !== tool.version ||
+    result.manifestSha256 !== (await manifestSha256(tool))
+  )
+    return null;
+  return {
+    ...result,
+    browser: parsed.data.browser,
+    runnerBuild: parsed.data.runnerBuild,
+    sdkSha256: parsed.data.sdkSha256,
+  };
+}
+
 export function createCatalog(
   data: unknown,
   options: { storage?: () => Storage } = {},
@@ -150,35 +181,9 @@ export function createCatalog(
   }
   async function quality(tool: Tool, evidence: unknown) {
     const original = shared.get(tool.id);
-    if (
-      !original ||
-      !globalThis.crypto?.subtle ||
-      JSON.stringify(original) !== JSON.stringify(tool)
-    )
+    if (!original || JSON.stringify(original) !== JSON.stringify(tool))
       return null;
-    const parsed = reportSchema.safeParse(evidence);
-    if (
-      !parsed.success ||
-      parsed.data.runnerBuild !== runnerBuild ||
-      parsed.data.sdkSha256 !== sdkSha256
-    )
-      return null;
-    const matches = parsed.data.results.filter(
-      (entry) => entry.id === original.id,
-    );
-    const result = matches[0];
-    if (
-      matches.length !== 1 ||
-      result.version !== original.version ||
-      result.manifestSha256 !== (await manifestSha256(original))
-    )
-      return null;
-    return {
-      ...result,
-      browser: parsed.data.browser,
-      runnerBuild,
-      sdkSha256: parsed.data.sdkSha256,
-    };
+    return qualityForBuild(original, evidence, { runnerBuild, sdkSha256 });
   }
   function edit(tool: Tool, previous?: Tool) {
     if (shared.has(tool.id))

@@ -1,0 +1,235 @@
+import { test, expect } from "@playwright/test";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { execFileSync } from "node:child_process";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import type { DiscoveryEntry } from "@couldya/sdk";
+
+const marker = "SYNTHETIC_PRIVATE_INPUT";
+const api = "dist/api/v1/";
+const examples = JSON.parse(readFileSync(api + "examples.json", "utf8"));
+type SearchResult = { tools: DiscoveryEntry[]; runEnabled: boolean };
+
+async function session(
+  enabled: boolean,
+  check: (client: Client) => Promise<void>,
+  root = process.cwd(),
+  browser = process.env.BROWSER_CHANNEL,
+) {
+  const config = JSON.parse(
+    execFileSync(
+      process.execPath,
+      [join(root, "apps/mcp/config.mjs"), ...(enabled ? ["--allow-run"] : [])],
+      { encoding: "utf8" },
+    ),
+  ).mcpServers.couldya;
+  const transport = new StdioClientTransport({
+    ...config,
+    cwd: resolve("tests"),
+    args: [
+      "--import",
+      pathToFileURL(resolve("tests/no-network.mjs")).href,
+      ...config.args,
+    ],
+    stderr: "pipe",
+    env: browser ? { BROWSER_CHANNEL: browser } : {},
+  });
+  let diagnostics = "";
+  transport.stderr?.on("data", (chunk) => {
+    diagnostics += chunk;
+  });
+  const client = new Client(
+    { name: "couldya-test", version: "1.0.0" },
+    { versionNegotiation: { mode: enabled ? "auto" : "legacy" } },
+  );
+  try {
+    await client.connect(transport);
+    await check(client);
+  } finally {
+    await client.close();
+    expect(diagnostics).not.toContain(marker);
+    expect(diagnostics).not.toContain("Unexpected network access");
+  }
+}
+
+test("read-only MCP exposes metadata and checks without a browser or run permission", async () => {
+  await session(
+    false,
+    async (client) => {
+      expect(
+        (await client.listTools()).tools.map((t) => t.name).sort(),
+      ).toEqual(["inspect", "search"]);
+      const found = await client.callTool({ name: "search", arguments: {} });
+      const { tools, runEnabled } = found.structuredContent as SearchResult;
+      expect(runEnabled).toBe(false);
+      expect(tools.map((t) => t.id)).toContain("word-counter");
+      for (const { id, manifestSha256, input } of tools) {
+        expect(input.type).toBe("text");
+        const info = await client.callTool({
+          name: "inspect",
+          arguments: { id },
+        });
+        expect(info.structuredContent).toMatchObject({
+          id,
+          manifestSha256,
+          permissions: [],
+          runEnabled: false,
+          execution: { network: false, local: true, feeRequired: false },
+          quality: { status: "passed", manifestSha256 },
+        });
+        expect(info.structuredContent).not.toHaveProperty("recipe");
+      }
+      const { id, manifestSha256 } = tools[0];
+      await expect(
+        client.callTool({
+          name: "run",
+          arguments: { id, manifestSha256, text: marker },
+        }),
+      ).rejects.toThrow(/not found|unknown tool/i);
+    },
+    process.cwd(),
+    "nonexistent",
+  );
+});
+
+test("fresh MCP client finds, inspects and runs all three text examples offline", async () => {
+  await session(true, async (client) => {
+    const tools = (await client.listTools()).tools;
+    expect(tools.map((t) => t.name).sort()).toEqual([
+      "inspect",
+      "run",
+      "search",
+    ]);
+    expect(tools.find((t) => t.name === "run")?.inputSchema.required).toContain(
+      "manifestSha256",
+    );
+    for (const query of ["minify JSON", "reading time", "shared items"]) {
+      const result = await client.callTool({
+        name: "search",
+        arguments: { query },
+      });
+      const { tools: matches } = result.structuredContent as SearchResult;
+      expect(matches).toHaveLength(1);
+      const { id, manifestSha256 } = matches[0];
+      const info = await client.callTool({
+        name: "inspect",
+        arguments: { id },
+      });
+      expect(info.structuredContent).toMatchObject({
+        id,
+        manifestSha256,
+        quality: { status: "passed" },
+      });
+      const { text, expected } = examples[id];
+      const run = await client.callTool({
+        name: "run",
+        arguments: { id, manifestSha256, text },
+      });
+      expect(run.structuredContent).toEqual({
+        id,
+        manifestSha256,
+        text: expected,
+      });
+      expect(run.content).toEqual([{ type: "text", text: expected }]);
+    }
+  });
+});
+
+test("MCP bounds concurrent runs, accepts cancellation and recovers", async () => {
+  await session(true, async (client) => {
+    const match = await client.callTool({
+      name: "search",
+      arguments: { query: "reading time" },
+    });
+    const [{ id, manifestSha256 }] = (match.structuredContent as SearchResult)
+      .tools;
+    const request = {
+      name: "run",
+      arguments: { id, manifestSha256, text: "two words" },
+    };
+    const controller = new AbortController();
+    const pending = client.callTool(request, { signal: controller.signal });
+    const second = await client.callTool(request);
+    expect(second.isError).toBe(true);
+    expect(JSON.stringify(second.content)).toContain("already running");
+    controller.abort();
+    await expect(pending).rejects.toThrow();
+    // Let the server finish closing its one-use browser before the next run.
+    await expect
+      .poll(
+        async () => {
+          const result = await client.callTool(request);
+          if (result.isError) {
+            expect(JSON.stringify(result.content)).toContain("already running");
+            return false;
+          }
+          expect(result.structuredContent).toMatchObject({
+            text: "2 words\nReading time: 1 min",
+          });
+          return true;
+        },
+        { timeout: 10000 },
+      )
+      .toBe(true);
+  });
+});
+
+test("MCP rejects stale pins, invalid input and stale evidence without echoing text", async ({}, info) => {
+  const root = info.outputPath("checkout");
+  const file = (name: string) => join(root, name);
+  const manifest = api + "manifests/word-counter.json";
+  const report = api + "quality.json";
+  for (const name of [
+    "package.json",
+    "apps/local/text.mjs",
+    "apps/mcp/config.mjs",
+    "apps/mcp/server.mjs",
+    api + "discovery.json",
+    api + "sdk.js",
+    manifest,
+    report,
+  ]) {
+    mkdirSync(dirname(file(name)), { recursive: true });
+    copyFileSync(name, file(name));
+  }
+  await session(
+    true,
+    async (client) => {
+      const id = "word-counter";
+      const inspect = async () =>
+        (await client.callTool({ name: "inspect", arguments: { id } }))
+          .structuredContent as DiscoveryEntry & { quality: unknown };
+      const { manifestSha256 } = await inspect();
+      const reject = async (patch: Record<string, unknown>, reason: RegExp) => {
+        const result = await client.callTool({
+          name: "run",
+          arguments: { id, manifestSha256, text: marker, ...patch },
+        });
+        expect(result.isError).toBe(true);
+        expect(JSON.stringify(result.content)).toMatch(reason);
+        expect(JSON.stringify(result)).not.toContain(marker);
+      };
+      await reject({ manifestSha256: "0".repeat(64) }, /pin mismatch/);
+      await reject({ manifestSha256: undefined }, /manifestSha256/);
+      await reject({ text: marker + "x".repeat(200000) }, /200000/);
+      await reject({ id: "image-converter" }, /shared text/);
+      await reject({ source: marker }, /Unexpected arguments/);
+      await reject({ [marker]: "invalid" }, /Unexpected arguments/);
+      const evidence = JSON.parse(readFileSync(report, "utf8"));
+      evidence.runnerBuild = "0".repeat(64);
+      writeFileSync(file(report), JSON.stringify(evidence));
+      expect((await inspect()).quality).toEqual({ status: "unknown" });
+      await reject({}, /matching build checks/);
+      writeFileSync(file(report), "null");
+      expect((await inspect()).quality).toEqual({ status: "unknown" });
+      await reject({}, /matching build checks/);
+      copyFileSync(report, file(report));
+      writeFileSync(file(manifest), readFileSync(manifest, "utf8") + "\n");
+      await reject({}, /pin mismatch/);
+    },
+    root,
+    "nonexistent",
+  );
+});

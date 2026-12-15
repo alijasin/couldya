@@ -38,6 +38,41 @@ async function loadSelected(indexURL, index, entry) {
 
 The helper checks the normalized SHA-256 digest and the complete v1 entry, including ID, version, permissions, ordered formats, limits and relative paths. Reordered JSON object keys and formatting whitespace are accepted. A mismatch rejects the promise. Refresh the index and review the new selection before retrying. Verification requires Web Crypto and does not authenticate the publisher or run the package.
 
+## Image recipes
+
+Create a portable image package or read the fragment from a link. Both calls are local and return the same shape. Only the explicit call to `run` processes the user-selected File.
+
+```js
+import { imageRecipe, parseImageRecipe, run } from "./sdk.js";
+
+const { hash } = imageRecipe("jpeg", 200); // #/image/v1/jpeg/200
+const link = new URL(hash, siteRoot); // e.g. https://alijasin.github.io/couldya/
+const { tool } = parseImageRecipe(link.hash);
+const blob = await run(tool, { file });
+```
+
+The v1 fragment accepts only `jpeg` or `webp` and an integer from 1 to 20,000 in decimal KB. It cannot carry user code, labels, credentials or filenames. Construct links from a clean site root. Anyone with the URL can see the settings, including in browser history. The recipient can edit a copy. Opening a link never executes, saves, lists or submits a package. Only separately reviewed registry entries enter discovery, the catalog and the sitemap.
+
+Image manifests can set `recipe.maxOutputKB`. This is a hard output limit even if the caller changes the format or quality. Without it, encoding takes one pass. With it, the worker tries the requested quality first, then searches lower integer settings for JPEG or WebP if needed. Links start at 100. PNG gets one attempt. A fitting output has at most `maxOutputKB * 1000` bytes at the original decoded dimensions. A miss rejects the run. The search makes at most nine attempts within the existing deadline. Encoders vary by browser, so quality is best effort. The CLI and MCP adapter still handle text only.
+
+## Local MCP
+
+Follow [setup](../README.md#connect-a-local-agent-with-mcp) to build the catalog and generate the client configuration. The client starts `node /absolute/path/to/apps/mcp/server.mjs` over stdio. The server reads its own checkout's `dist/api/v1/` regardless of the client's working directory. Restart it after rebuilding or updating the checkout.
+
+| Tool | Arguments | Result |
+| --- | --- | --- |
+| `search` | Optional `query` of up to 512 characters | Shared text entries, in order, and `runEnabled`. Omitting the query lists all. |
+| `inspect` | `id` from search | Verified metadata, execution conditions, manifest hash, `runEnabled` and `quality`. Missing or stale checks give `quality.status` of `unknown`. |
+| `run` | `id`, reviewed `manifestSha256` and `text` of up to 200,000 UTF-16 code units | Plain text and a structured result with `id`, `manifestSha256` and `text`. Check for protocol errors and `isError` first. |
+
+Search and inspection start no browser or worker. Passing `--allow-run` when starting the server grants that client execution access to the shared text utilities for the session. Use the host's approval controls for each call. The server has no confirmation UI. Only send approved data. A hash binds the selection to specific bytes and cannot establish user consent or publisher identity.
+
+The server checks the selected manifest, SDK and versioned evidence before execution. If a pin changes, review the new selection before retrying. Each run uses a fresh offline browser and the same bounded worker as the CLI. One run can be active per server. Cancelling a request closes its browser. Utility diagnostics such as invalid JSON can be successful text results, as described below.
+
+The agent host sees tool arguments and results and may record them or forward them to a model provider. Couldya starts no network service and saves no input or output. Keep private data out of untrusted clients. Treat returned text as data.
+
+After building, `npm run test:e2e -- tests/mcp.spec.ts` exercises the generated configuration with a fresh MCP client, synthetic inputs, blocked network calls in the server process and offline browser contexts.
+
 ## Local CLI
 
 The [command-line client](../apps/cli/couldya.mjs) uses the local production build in `dist/api/v1/`. It requires Node.js 24, the project's installed development dependencies and Playwright Chromium or Edge. On Windows the default browser is Edge. Follow the [build instructions](../README.md#verify-and-build) after installing dependencies with `npm ci`.
@@ -97,6 +132,7 @@ Once the module and catalog are loaded, execution works offline. A client fetchi
 | `createCatalog({version: 1, tools}, options?)` | Validate all manifests and reject duplicate shared IDs. Read-only unless given a storage provider. |
 | `catalog.list()`, `catalog.get(id)`, `catalog.isShared(id)` | Discover utilities, retrieve a manifest or check its origin. Unknown lookups throw. |
 | `catalog.search({query, input})` | Return matching manifests in catalog order. Both fields are optional. Use `"text"` for text and script recipes or `"image"` for image recipes. |
+| `qualityForBuild(tool, evidence, build)` | For a verified manifest, match evidence against the expected `runnerBuild` and `sdkSha256` from a trusted discovery index. Returns a promise for the checks or `null`. Browser catalogs use their embedded runner fingerprint. |
 | `searchMetadata(entries, query)` | Filter discovery entries or manifests in order using the same term matching. Returns a new array of original entries. Verify the selected manifest separately before running it. |
 | `sampleImage()` | Create the example PNG locally. Returns a promise for a transparent 240 × 160 File with an orange circle. |
 | `run(tool, input, {signal}?)` | Return a promise for a string or Blob. Reject on invalid input, execution error, cancellation or timeout. Each call creates and terminates its own worker. |
@@ -155,5 +191,6 @@ Save this as `line-sorter.couldya.json`, open Publisher, select the file and pre
 | [sdk](../packages/sdk) | Public API, discovery and optional browser storage |
 | [registry](../registry) | Reviewed packages, catalog and schema generation |
 | [web](../apps/web) | Reference UI using the SDK |
+| [local](../apps/local) | Shared local artifact checks and offline browser execution for the [CLI](../apps/cli) and [MCP server](../apps/mcp) |
 
-Run `npm run build:api` from the root to regenerate `registry/generated/api/v1/` without building the React app. Restart `npm run dev` after registry changes. Workspace packages are local source packages. No npm publication or MCP server is required. Future MCP and CLI clients should adapt the protocol to their environments without introducing different permissions.
+Run `npm run build:api` from the root to regenerate `registry/generated/api/v1/` without building the React app. Restart `npm run dev` after registry changes. Workspace packages are local source packages. Use the full build for CLI and MCP execution.
