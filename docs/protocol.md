@@ -113,9 +113,11 @@ Follow [setup](../README.md#connect-a-local-agent-with-mcp) to build the catalog
 | --- | --- | --- |
 | `create_image_link` | `format` (jpeg, webp or png), optional `limitKB`, `quality` and `resize` per [image recipes](#image-recipes) | Settings-only `url`, summary, `listed: false` and `status: "awaiting_user_image"`. No file access or conversion. |
 | `create_function` | `package` containing a complete function manifest | Unlisted `url`, `manifestSha256`, `listed: false` and `status: "unexecuted"`. No upload or execution. |
-| `search` | Optional `query` of up to 512 characters | Text utilities in `tools`, browser forms in `functions`, image tools in `images` and a `runEnabled` flag for text only. Omitting the query lists all. |
+| `search` | Optional `query` of up to 512 characters and `mode` of `literal` (default) or `task` | Text utilities in `tools`, browser forms in `functions`, image tools in `images` and a `runEnabled` flag for text only. Omitting the query lists all. |
 | `inspect` | `id` from search | Verified manifest metadata, public `url`, execution conditions, manifest hash, `runEnabled` and `quality`. Images return `linkTool: "create_image_link"` and `runEnabled: false`. Checks apply to the inspected converter. They do not predict whether a specific image fits a cap. Forms add `listing`, a synthetic `example` and always return `runEnabled: false`. Missing or stale checks give `quality.status` of `unknown`. |
 | `run` | `id`, reviewed `manifestSha256` and `text` of up to 200,000 UTF-16 code units | Plain text and a structured result with `id`, `manifestSha256` and `text`. Check for protocol errors and `isError` first. |
+
+For a task like “make a picture 300x300”, call `search` with `{"mode":"task","query":"make a picture 300x300"}`. Inspect the returned converter. The separate `match` object gives `matchedBy`, normalized fallback terms and any recognized pixel dimensions. Confirm format and framing with the user before preparing a link. Search never sets controls or runs a utility.
 
 Creation, search and inspection start no browser or worker. The server generates links for the public Couldya site. Inspect the package and run examples in the browser or SDK. Passing `--allow-run` when starting the server grants that client execution access to the shared text utilities for the session. Use the host's approval controls for each call. The server has no confirmation UI. Only send approved data. A hash binds the selection to specific bytes and cannot establish user consent or publisher identity.
 
@@ -186,6 +188,8 @@ Once the module and catalog are loaded, execution works offline. A client fetchi
 | `catalog.list()`, `catalog.get(id)`, `catalog.isShared(id)` | Discover utilities, retrieve a manifest or check its origin. Unknown lookups throw. |
 | `catalog.search({query, input})` | Return matching manifests in catalog order. Both fields are optional. Use `"text"` for text and script recipes, `"image"` for images or `"form"` for functions. |
 | `qualityForBuild(tool, evidence, build)` | For a verified manifest, match evidence against the expected `runnerBuild` and `sdkSha256` from a trusted discovery index. Returns a promise for the checks or `null`. Browser catalogs use their embedded runner fingerprint. |
+| `catalog.searchTasks({query, input})` | Apply the input filter, then try literal search first. Returns `{matches, matchedBy, terms, dimensions?}`. |
+| `searchTasks(entries, query, listings?)` | Same search on discovery entries. Use `index.tools` and `index.listings`. Results keep the original entries intact for verification. |
 | `searchMetadata(entries, query, listings?)` | Filter discovery entries or manifests in order using the same term matching. Returns a new array of original entries. Verify the selected manifest separately before running it. |
 | `sampleImage()` | Create the example PNG locally. Returns a promise for a transparent 240 × 160 File with an orange circle. |
 | `run(tool, input, {signal}?)` | Return a promise for a string or Blob. Reject on invalid input, execution error, cancellation or timeout. Each call creates and terminates its own worker. |
@@ -194,7 +198,9 @@ Use `{text: "…"}` for text and script recipes. For functions pass `{values}` w
 
 In v0.9.1 the catalog and discovery documents include a separate `listings` array with credit, ID, manifest SHA-256, optional keywords and optional `remixOf` parent ID and SHA-256. Match ID and digest before displaying credit. These editorial claims are separate from manifest verification. Form examples in `examples.json` contain `name`, `values` and `expected`.
 
-Search runs locally. Each whitespace-separated term must appear as a case-insensitive substring in the name, ID, description or reviewed keywords. Pass `index.listings` as the third argument to search discovery with the same keywords as the catalog. Terms may match different fields. Empty queries match all utilities of the requested input type. Search ignores recipe source and leaves `list()` and `get(id)` unchanged.
+The web catalog uses task search. A literal hit suppresses all fallback suggestions. Otherwise the fallback recognizes a small English vocabulary, common connecting words and one valid pixel pair such as `317 × 192`. It checks every remaining word against whole metadata words. It gives up on unsupported numbers and unknown terms. Treat results as candidates, then inspect capabilities. `matchedBy` is `literal`, `task` or `none`.
+
+Literal search runs locally. Each whitespace-separated term must appear as a case-insensitive substring in the name, ID, description or reviewed keywords. Pass `index.listings` as the third argument to search discovery with the same keywords as the catalog. Terms may match different fields. Empty queries match all utilities of the requested input type. Search ignores recipe source and leaves `list()` and `get(id)` unchanged.
 
 To reproduce a public example, use `{text: example.text}` for a text input or `{file: await sampleImage(), format: example.format}` for an image. Import `sampleImage` from the same SDK. The `expected` field contains the exact text result or a description of the image result. Loading a sample never runs a package.
 

@@ -1,5 +1,6 @@
 import {
   discoveryEntry,
+  imageDimensions,
   listingSchema,
   type Listing,
   parsePackage,
@@ -90,6 +91,97 @@ export function searchMetadata<
   });
 }
 
+const aliases = new Map([
+  ["picture", "photo"],
+  ["pictures", "photo"],
+  ["photos", "photo"],
+  ["difference", "compare"],
+  ["differences", "compare"],
+  ["diff", "compare"],
+  ["list", "lists"],
+  ["team", "teams"],
+  ["group", "groups"],
+  ["divide", "split"],
+  ["shrink", "compress"],
+  ["minimise", "minify"],
+  ["minimize", "minify"],
+]);
+const connectors = new Set(
+  "a an the my me please to into in of for by with can you i want need".split(
+    " ",
+  ),
+);
+const imageTerms = new Set(
+  "image photo resize crop jpg jpeg webp png".split(" "),
+);
+
+type Searchable = Pick<Tool, "id" | "name" | "description"> & {
+  kind?: string;
+  recipe?: { kind: string };
+};
+
+/** Literal results win. Otherwise match every remaining English task word, locally. */
+export function searchTasks<T extends Searchable>(
+  entries: readonly T[],
+  query = "",
+  listings: readonly Listing[] = [],
+) {
+  const literal = searchMetadata(entries, query, listings);
+  const none = {
+    matches: [] as T[],
+    matchedBy: "none" as const,
+    terms: [] as string[],
+  };
+  if (literal.length)
+    return {
+      matches: literal,
+      matchedBy: "literal" as const,
+      terms: [] as string[],
+    };
+  if (query.length > 512) return none;
+  let dimensions: { width: number; height: number } | undefined;
+  let phrase = query
+    .trim()
+    .toLowerCase()
+    .replace(/[?.!]$/, "");
+  const size = /\b(\d{1,5})\s*(?:x|×|by)\s*(\d{1,5})(?:\s*px)?\b/;
+  const pair = phrase.match(size);
+  if (pair) {
+    dimensions = { width: Number(pair[1]), height: Number(pair[2]) };
+    // Validate the request against the same pixel budget as the editor.
+    if (!imageDimensions.safeParse(dimensions).success) return none;
+    phrase = phrase.replace(size, " ").replace(/\b(?:make|pixels)\b/g, " ");
+  }
+  const words = phrase.split(/\s+/).filter((w) => w && !connectors.has(w));
+  if (!words.length || words.some((w) => !/^\p{L}+$/u.test(w))) return none;
+  const terms = [...new Set(words.map((w) => aliases.get(w) ?? w))];
+  if (dimensions) {
+    if (!terms.some((w) => imageTerms.has(w))) return none;
+    if (!terms.includes("resize")) terms.push("resize");
+  }
+  const keywords = new Map(listings.map((l) => [l.id, l.keywords?.join(" ")]));
+  const matches = entries.filter((entry) => {
+    if (dimensions && (entry.kind ?? entry.recipe?.kind) !== "image")
+      return false;
+    const metadata = [
+      entry.name,
+      entry.id,
+      entry.description,
+      keywords.get(entry.id),
+    ].join(" ");
+    const tokens = new Set(metadata.toLowerCase().match(/\p{L}+/gu));
+    return terms.every((t) => tokens.has(t));
+  });
+  return matches.length
+    ? {
+        matches,
+        matchedBy: "task" as const,
+        terms,
+        ...(dimensions && { dimensions }),
+      }
+    : none;
+}
+
 /** Match verified manifest evidence against an independently supplied build. */
 export async function qualityForBuild(
   tool: Tool,
@@ -170,10 +262,7 @@ export function createCatalog(
       ...local.filter((t) => !shared.has(t.id)),
     ];
   }
-  function search(
-    { query = "", input }: CatalogSearch = {},
-    local = listLocal(),
-  ) {
+  function candidates(input: CatalogSearch["input"], local: Tool[]) {
     if (
       input !== undefined &&
       input !== "text" &&
@@ -181,11 +270,7 @@ export function createCatalog(
       input !== "form"
     )
       throw Error("Expected text, image or form input.");
-    return searchMetadata(
-      list(local),
-      query,
-      listings.filter((l) => shared.has(l.id)),
-    ).filter((tool) => {
+    return list(local).filter((tool) => {
       const type =
         tool.recipe.kind === "image"
           ? "image"
@@ -194,6 +279,19 @@ export function createCatalog(
             : "text";
       return !input || input === type;
     });
+  }
+  const sharedListings = listings.filter((l) => shared.has(l.id));
+  function search(
+    { query = "", input }: CatalogSearch = {},
+    local = listLocal(),
+  ) {
+    return searchMetadata(candidates(input, local), query, sharedListings);
+  }
+  function taskSearch(
+    { query = "", input }: CatalogSearch = {},
+    local = listLocal(),
+  ) {
+    return searchTasks(candidates(input, local), query, sharedListings);
   }
   function get(id: string) {
     const found = shared.get(id) ?? listLocal().find((tool) => tool.id === id);
@@ -227,6 +325,7 @@ export function createCatalog(
   return {
     list,
     search,
+    searchTasks: taskSearch,
     get,
     quality,
     isShared: (id: string) => shared.has(id),

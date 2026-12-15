@@ -7,7 +7,8 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 ## v0.9 — Product readiness
 
 - [x] Discover and inspect images over MCP and create an exact-size link with the public SDK. Keep files on the recipient's device. Test an offline 300 × 300 JPEG handoff.
-- [ ] Make tasks the first thing people see on mobile and desktop. Keep the builder accessible. Retest ordinary queries like “split into teams” and “list differences” across SDK, web and MCP.
+- [ ] Make tasks the first thing people see on mobile and desktop. Keep the builder accessible.
+- [x] Add local task search to the SDK, web and MCP. Verify “make a picture 300x300”, “split into teams”, “list differences” and unsupported requests.
 - [ ] Distinguish author examples, independent checks and unknown evidence in the UI using public metadata. Explain when local checks and published results differ.
 - [ ] Show framing while moving the crop controls. Keep the preview distinct from the final measured download.
 - [ ] Design optional presets for approved fields. A teacher needs three groups and duplicate removal without sending a roster. Review privacy before changing what links contain.

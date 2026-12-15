@@ -54,6 +54,7 @@ export {
   createCatalog,
   qualityForBuild,
   searchMetadata,
+  searchTasks,
   runnerBuild,
   manifestSha256,
   verifyManifest,

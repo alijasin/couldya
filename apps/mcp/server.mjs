@@ -13,6 +13,7 @@ import {
   manifestSha256,
   qualityForBuild,
   searchMetadata,
+  searchTasks,
 } from "@couldya/sdk/catalog";
 import {
   execute,
@@ -56,18 +57,35 @@ function createServer(index, enabled) {
     "search",
     {
       description:
-        "Search before creating. Find text tools, image converters and reviewed browser functions by keywords in name, ID, description or reviewed keywords. Omit query to list all. Inspect a match for the shareable URL and checks.",
-      inputSchema: input({ query: z.string().max(512).optional() }),
+        "Search before creating. Find text tools, image converters and reviewed browser functions by keywords in name, ID, description or reviewed keywords. Use mode 'task' for ordinary English requests including image dimensions. Omit query to list all. Inspect a match for the shareable URL and checks.",
+      inputSchema: input({
+        query: z.string().max(512).optional(),
+        mode: z.enum(["literal", "task"]).optional(),
+      }),
       annotations: readOnly,
     },
-    guarded(({ query }) =>
-      json({
+    guarded(({ query, mode }) => {
+      if (mode === "task") {
+        const { matches, ...match } = searchTasks(
+          [...index.tools, ...index.images, ...index.functions],
+          query,
+          index.listings,
+        );
+        return json({
+          tools: matches.filter((t) => t.input.type === "text"),
+          images: matches.filter((t) => t.input.type === "image"),
+          functions: matches.filter((t) => t.input.type === "form"),
+          match,
+          runEnabled: enabled,
+        });
+      }
+      return json({
         tools: searchMetadata(index.tools, query),
         images: searchMetadata(index.images, query),
         functions: searchMetadata(index.functions, query, index.listings),
         runEnabled: enabled,
-      }),
-    ),
+      });
+    }),
   );
 
   server.registerTool(

@@ -149,3 +149,38 @@ test.describe("phone catalog", () => {
     ).toBeVisible();
   });
 });
+
+test("mobile task search explains suggestions offline without changing the preset", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto(site + "#/catalog");
+  const box = page.getByRole("searchbox");
+  await expect(box).toBeVisible();
+  await context.setOffline(true);
+  await box.fill("make a picture 300x300");
+  await expect(page.getByRole("note")).toContainText("300 × 300 px");
+  await page.getByRole("radio", { name: "Text" }).click();
+  await expect(page.getByRole("status")).toHaveText("No matching utilities");
+  await page.getByRole("radio", { name: "All inputs" }).click();
+  await page.getByRole("link", { name: /Image converter/ }).click();
+  await expect(page.getByLabel("Width (px)")).toHaveValue("");
+  await page.getByText("Back to catalog").click();
+  for (const [query, title] of [
+    ["list differences", "Compare lists"],
+    ["split into teams", "Volunteer groups"],
+  ]) {
+    await box.fill(query);
+    await expect(
+      page.getByRole("link", { name: new RegExp(title) }),
+    ).toBeVisible();
+    await expect(page.getByRole("note")).toBeVisible();
+  }
+  await box.fill("split into teams randomly");
+  await expect(page.getByRole("status")).toHaveText("No matching utilities");
+  await expect(page.getByRole("note")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+});

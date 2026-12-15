@@ -21,6 +21,8 @@ export const maxOutputKB = z.number().int().min(1).max(20_000);
 const side = z.number().int().min(1).max(maxImageSide);
 const position = z.number().int().min(0).max(100);
 const dimensions = { width: side, height: side };
+const withinPixelBudget = (s: { width: number; height: number }) =>
+  s.width * s.height <= maxImagePixels;
 const resize = z
   .union([
     z.strictObject({ ...dimensions, mode: z.enum(["fit", "pad"]) }),
@@ -31,10 +33,10 @@ const resize = z
       y: position,
     }),
   ])
-  .refine(
-    (s) => s.width * s.height <= maxImagePixels,
-    "Use at most 25 megapixels.",
-  );
+  .refine(withinPixelBudget, "Use at most 25 megapixels.");
+export const imageDimensions = z
+  .strictObject(dimensions)
+  .refine(withinPixelBudget);
 export type Resize = z.infer<typeof resize>;
 const quality = z.number().int().min(1).max(100);
 export const imageOptions = z

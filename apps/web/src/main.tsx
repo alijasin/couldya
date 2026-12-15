@@ -119,10 +119,11 @@ function App() {
   const catalog = page.startsWith("#/catalog");
   const image = page === "#/image" || page.startsWith("#/image/");
   const current = all.find((t) => page === "#/catalog/" + t.id);
-  const results =
+  const search =
     catalog && !current && (filters.query || filters.input)
-      ? store.search(filters, local)
-      : all;
+      ? store.searchTasks(filters, local)
+      : undefined;
+  const results = search?.matches ?? all;
   const tool = catalog ? current : draft;
   const custom = tool && isFunction(tool);
   const previous = draft && all.find((t) => t.id === draft.id);
@@ -444,6 +445,13 @@ function App() {
                 onChange={setFilters}
                 count={results.length}
               />
+            )}
+            {search?.matchedBy === "task" && (
+              <p role="note">
+                Matched {search.terms.join(" · ")}
+                {search.dimensions &&
+                  `. Set ${search.dimensions.width} × ${search.dimensions.height} px after opening the tool.`}
+              </p>
             )}
             {results.map((t) => (
               <a

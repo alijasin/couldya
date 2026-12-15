@@ -464,3 +464,37 @@ test("read-only agent prepares a square JPEG link for an offline recipient", asy
     "nonexistent",
   );
 });
+
+test("task search is explicit and separates requested dimensions from unchanged discovery entries", async () => {
+  await session(
+    false,
+    async (client) => {
+      const search = async (query: string, mode?: string) =>
+        (await client.callTool({ name: "search", arguments: { query, mode } }))
+          .structuredContent as { images: DiscoveryEntry[] };
+      const query = "make a picture 300x300";
+      expect(await search(query)).toMatchObject({ images: [] });
+      const result = await search(query, "task");
+      expect(result).toMatchObject({
+        images: [{ id: "image-converter" }],
+        match: {
+          matchedBy: "task",
+          terms: ["photo", "resize"],
+          dimensions: { width: 300, height: 300 },
+        },
+      });
+      expect(result?.images).toEqual((await search("image-converter"))?.images);
+      expect(await search("split into teams", "task")).toMatchObject({
+        functions: [{ id: "volunteer-groups" }],
+      });
+      expect(await search("list differences", "task")).toMatchObject({
+        tools: [{ id: "compare-lists" }],
+      });
+      expect(
+        await search("make a picture 300x300 animated", "task"),
+      ).toMatchObject({ images: [], match: { matchedBy: "none" } });
+    },
+    process.cwd(),
+    "nonexistent",
+  );
+});
