@@ -1,0 +1,219 @@
+import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import base from "../registry/examples/label-planner.couldya.json" with { type: "json" };
+import { createFunction, parseFunction } from "@couldya/sdk/functions";
+import { manifestSha256 } from "@couldya/sdk/catalog";
+
+const site = process.env.COULDYA_URL ?? "/";
+const starter = createFunction(base);
+const secret = "SYNTHETIC_KEEP_LOCAL";
+
+test("phone edits, checks and shares a portable function without sharing the form", async ({
+  page,
+  context,
+  browser,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto(site);
+  if (process.env.CAPTURE)
+    await page.screenshot({
+      path: "test-results/function-home.png",
+      fullPage: true,
+    });
+  await page.getByRole("button", { name: /Build a function/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Label sheet planner", level: 1 }),
+  ).toBeVisible();
+  await context.setOffline(true);
+  if (process.env.CAPTURE)
+    await page.screenshot({
+      path: "test-results/function-phone.png",
+      fullPage: true,
+    });
+  await page.getByLabel("Project name").fill(secret);
+  const number = page.getByRole("spinbutton");
+  await number.fill("49");
+  await page.getByLabel("Labels per sheet").selectOption("24");
+  await page.getByLabel("Include a spare sheet").check();
+  await page.getByLabel("Compare with my expected output").check();
+  await page
+    .getByRole("textbox", { name: "Expected output", exact: true })
+    .fill(secret + "\nSheets: 4\nUnused labels: 47");
+  const run = page.getByRole("button", { name: "Run function" });
+  await run.click();
+  const output = page.getByLabel("Output", { exact: true });
+  await expect(output).toHaveValue(secret + "\nSheets: 4\nUnused labels: 47");
+  await expect(page.getByText("Exact match")).toBeVisible();
+  await number.fill("0");
+  await expect(output).toHaveCount(0);
+  await run.click();
+  await expect(page.getByRole("alert")).toContainText("count");
+  await number.fill("10");
+  await run.click();
+  await expect(page.getByText("Output differs")).toBeVisible();
+  await page.getByRole("button", { name: "Check examples" }).click();
+  await expect(page.getByText("2 of 2 matched")).toBeVisible();
+  await expect(page.getByLabel("Project name")).toHaveValue(secret);
+  await page.getByRole("button", { name: "Copy function link" }).click();
+  const url = await page.getByLabel("Function link").inputValue();
+  expect(new URL(url).hash).toBe(starter.hash);
+  expect(parseFunction(new URL(url).hash)).toEqual(starter.tool);
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+  const saved = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download package" }).click();
+  expect(
+    JSON.parse(await readFile(await (await saved).path(), "utf8")),
+  ).toEqual(starter.tool);
+
+  const other = await browser.newPage({
+    isMobile: true,
+    hasTouch: true,
+    viewport: { width: 320, height: 700 },
+  });
+  try {
+    await other.goto(url);
+    await expect(other.getByLabel("Project name")).toHaveValue("");
+    await expect(other.getByLabel("Output", { exact: true })).toHaveCount(0);
+    await other.context().setOffline(true);
+    await other.getByRole("button", { name: "Edit package" }).tap();
+    const editor = other.getByLabel("Package JSON");
+    const next = JSON.parse(await editor.inputValue());
+    next.recipe.source = "return 'different';";
+    await editor.fill(JSON.stringify(next));
+    await expect(
+      other.getByRole("button", { name: "Copy function link" }),
+    ).toBeDisabled();
+    await other.getByRole("button", { name: "Preview changes" }).tap();
+    await other.getByRole("button", { name: "Check examples" }).tap();
+    await expect(other.getByText("0 of 2 matched")).toBeVisible();
+    await other.getByRole("button", { name: "Publish locally" }).tap();
+    await other.getByText("Back to catalog").tap();
+    await other.getByRole("radio", { name: "Form" }).tap();
+    await expect(
+      other.getByRole("link", { name: /Label sheet planner/ }),
+    ).toBeVisible();
+    await expect(other.getByRole("link", { name: /Word counter/ })).toHaveCount(
+      0,
+    );
+    expect(
+      await other.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+  } finally {
+    await other.close();
+  }
+});
+
+test("shared function is inert until explicit run and treats input, labels and output as data", async ({
+  page,
+  context,
+}) => {
+  let workers = 0;
+  page.on("worker", () => workers++);
+  const html = "<b>Sample</b>";
+  const fn = createFunction({
+    ...base,
+    recipe: {
+      kind: "function",
+      source:
+        "return [typeof fetch,typeof document,typeof process,typeof localStorage,values.name].join('|');",
+      fields: [{ key: "name", type: "text", label: html }],
+      examples: [{ name: "One", values: { name: "abc" }, expected: "unused" }],
+    },
+  });
+  await page.goto(site + fn.hash);
+  await expect(page.getByLabel(html)).toBeVisible();
+  await expect(page.locator("b")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Test results unknown" }),
+  ).toBeVisible();
+  expect(workers).toBe(0);
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().startsWith("http")) requests.push(r.url());
+  });
+  await context.setOffline(true);
+  const input = "');return 'no';// ♥ " + html;
+  await page.getByLabel(html).fill(input);
+  await page.getByRole("button", { name: "Run function" }).click();
+  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+    "undefined|".repeat(4) + input,
+  );
+  expect(workers).toBe(1);
+  expect(requests).toEqual([]);
+  await page.evaluate(() => (location.hash = "#/function/v1/invalid"));
+  await expect(page.getByRole("alert")).toContainText("Invalid");
+  await expect(page.getByRole("button", { name: "Run function" })).toHaveCount(
+    0,
+  );
+});
+
+test("standalone SDK checks independent fixtures with exact provenance and enforces limits", async ({
+  page,
+  context,
+}) => {
+  await page.goto(site + "api/v1/example.html");
+  await expect(page.getByRole("button", { name: "Run locally" })).toBeEnabled();
+  await context.setOffline(true);
+  const result = await page.evaluate(
+    async ({ hash, secret }) => {
+      const sdk: typeof import("@couldya/sdk") = await import(
+        new URL("sdk.js", location.href).href
+      );
+      const tool = sdk.parseFunction(hash);
+      const values = { project: secret, count: 37, layout: "12", extra: true };
+      const report = await sdk.checkFunction(tool, [
+        {
+          name: "independent",
+          values,
+          expected: secret + "\nSheets: 5\nUnused labels: 23",
+        },
+        { name: "negative", values, expected: "wrong" },
+      ]);
+      const failures = [];
+      for (const source of [
+        "throw Error(values.project)",
+        "return values;",
+        "return 'x'.repeat(200001)",
+        "while(true){}",
+      ]) {
+        try {
+          await sdk.run(
+            { ...tool, recipe: { ...tool.recipe, source } },
+            { values },
+          );
+        } catch (e) {
+          failures.push((e as Error).message);
+        }
+      }
+      const controller = new AbortController();
+      const pending = sdk.checkFunction(tool, undefined, {
+        signal: controller.signal,
+      });
+      controller.abort();
+      const cancelled = await pending.then(
+        () => false,
+        () => true,
+      );
+      return { report, failures, cancelled, runner: sdk.runnerBuild };
+    },
+    { hash: starter.hash, secret },
+  );
+  expect(result.report).toMatchObject({
+    origin: "caller",
+    manifestSha256: await manifestSha256(starter.tool),
+    runnerBuild: result.runner,
+    checks: [{ passed: true }, { passed: false }],
+  });
+  expect(JSON.stringify(result)).not.toContain(secret);
+  expect(result.failures).toEqual([
+    expect.stringMatching(/Script failed/),
+    expect.stringMatching(/plain text/),
+    expect.stringMatching(/exceeds/),
+    expect.stringMatching(/Time limit/),
+  ]);
+  expect(result.cancelled).toBe(true);
+});

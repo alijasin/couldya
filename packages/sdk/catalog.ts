@@ -70,7 +70,7 @@ export async function verifyManifest(
 const prefix = "couldya:v1:";
 export type CatalogSearch = {
   query?: string;
-  input?: "text" | "image";
+  input?: "text" | "image" | "form";
 };
 
 /** Filter discovery entries or manifests in order, without loading recipes. */
@@ -167,10 +167,20 @@ export function createCatalog(
     { query = "", input }: CatalogSearch = {},
     local = listLocal(),
   ) {
-    if (input !== undefined && input !== "text" && input !== "image")
-      throw Error("Expected text or image input.");
+    if (
+      input !== undefined &&
+      input !== "text" &&
+      input !== "image" &&
+      input !== "form"
+    )
+      throw Error("Expected text, image or form input.");
     return searchMetadata(list(local), query).filter((tool) => {
-      const type = tool.recipe.kind === "image" ? "image" : "text";
+      const type =
+        tool.recipe.kind === "image"
+          ? "image"
+          : tool.recipe.kind === "function"
+            ? "form"
+            : "text";
       return !input || input === type;
     });
   }

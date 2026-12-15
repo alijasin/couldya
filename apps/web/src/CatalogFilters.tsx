@@ -6,6 +6,7 @@ const inputs = [
   [undefined, "All inputs"],
   ["text", "Text"],
   ["image", "Image"],
+  ["form", "Form"],
 ] as const;
 
 export function CatalogFilters({

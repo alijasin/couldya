@@ -1,0 +1,366 @@
+import { useEffect, useRef, useState } from "react";
+import { Copy, Play, FlaskConical } from "lucide-react";
+import {
+  checkFunction,
+  createFunction,
+  isFunction,
+  parsePackage,
+  run,
+  validateValues,
+  maxText,
+  type Field,
+  type FunctionTool,
+  type Values,
+} from "@couldya/sdk";
+import { message, PrivacyBadge } from "./ui";
+
+type Report = Awaited<ReturnType<typeof checkFunction>>;
+type Props = { tool: FunctionTool };
+
+function controlValue(field: Field, input: Values[string]) {
+  if (field.type !== "number") return input;
+  return input === "" ? NaN : Number(input);
+}
+
+export function FunctionRunner({ tool }: Props) {
+  const { fields, source, examples } = tool.recipe;
+  const [values, setValues] = useState<Values>(() =>
+    Object.fromEntries(
+      fields.map((f) => [
+        f.key,
+        f.type === "boolean" ? false : f.type === "choice" ? f.options[0] : "",
+      ]),
+    ),
+  );
+  const [output, setOutput] = useState<string>();
+  const [report, setReport] = useState<Report>();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [expected, setExpected] = useState("");
+  const [compare, setCompare] = useState(false);
+  const active = useRef<AbortController | null>(null);
+  useEffect(() => () => active.current?.abort(), []);
+  function clear() {
+    setError("");
+    setCopied(false);
+    setOutput(undefined);
+    setReport(undefined);
+  }
+  async function execute(checks: boolean) {
+    if (active.current) return;
+    clear();
+    const controller = new AbortController();
+    const { signal } = controller;
+    active.current = controller;
+    setBusy(true);
+    try {
+      if (checks) {
+        const result = await checkFunction(tool, undefined, { signal });
+        if (!signal.aborted) setReport(result);
+      } else {
+        const inputs = Object.fromEntries(
+          fields.map((f) => [f.key, controlValue(f, values[f.key])]),
+        );
+        const result = await run(
+          tool,
+          { values: validateValues(fields, inputs) },
+          { signal },
+        );
+        if (!signal.aborted && typeof result === "string") setOutput(result);
+      }
+    } catch (e) {
+      if (!signal.aborted) setError(message(e));
+    } finally {
+      active.current = null;
+      if (!signal.aborted) setBusy(false);
+    }
+  }
+  return (
+    <div className="runner function-editor">
+      <PrivacyBadge image={false} />
+      <small className="unreviewed">
+        Unreviewed function. Check the code before running it and keep private
+        information out.
+      </small>
+      <details className="source">
+        <summary>View function code</summary>
+        <p>
+          This JavaScript receives only your form values. Treat its output as
+          untrusted text.
+        </p>
+        <pre>{source}</pre>
+      </details>
+      <fieldset disabled={busy} onChange={clear}>
+        {fields.map((f) => {
+          const update = (v: string | boolean) =>
+            setValues({ ...values, [f.key]: v });
+          const value = values[f.key];
+          if (f.type === "boolean")
+            return (
+              <label className="toggle" key={f.key}>
+                <input
+                  type="checkbox"
+                  checked={value === true}
+                  onChange={(e) => update(e.target.checked)}
+                />
+                {f.label}
+              </label>
+            );
+          return (
+            <label key={f.key}>
+              {f.label}
+              {f.type === "choice" ? (
+                <select
+                  value={String(value)}
+                  onChange={(e) => update(e.target.value)}
+                >
+                  {f.options.map((o) => (
+                    <option key={o}>{o}</option>
+                  ))}
+                </select>
+              ) : f.type === "number" ? (
+                <>
+                  <input
+                    className="limit"
+                    type="number"
+                    autoComplete="off"
+                    step="any"
+                    min={f.min}
+                    max={f.max}
+                    required
+                    value={String(value)}
+                    onChange={(e) => update(e.target.value)}
+                  />
+                  {(f.min !== undefined || f.max !== undefined) && (
+                    <small>
+                      {[
+                        f.min !== undefined && "Min " + f.min,
+                        f.max !== undefined && "Max " + f.max,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </small>
+                  )}
+                </>
+              ) : (
+                <textarea
+                  rows={2}
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={String(value)}
+                  onChange={(e) => update(e.target.value)}
+                />
+              )}
+            </label>
+          );
+        })}
+        <label className="toggle">
+          <input
+            type="checkbox"
+            checked={compare}
+            onChange={(e) => setCompare(e.target.checked)}
+          />
+          Compare with my expected output
+        </label>
+        {compare && (
+          <label>
+            Expected output
+            <textarea
+              rows={2}
+              spellCheck={false}
+              value={expected}
+              onChange={(e) => setExpected(e.target.value)}
+            />
+          </label>
+        )}
+        <button
+          className="button primary"
+          onClick={() => execute(false)}
+          disabled={compare && expected.length > maxText}
+        >
+          <Play size={16} /> Run function
+        </button>
+        {compare && expected.length > maxText && (
+          <p role="alert">Expected output exceeds the text limit.</p>
+        )}
+      </fieldset>
+      {busy && (
+        <button
+          className="button"
+          onClick={() => {
+            active.current?.abort();
+            setBusy(false);
+          }}
+        >
+          Stop
+        </button>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {output !== undefined && (
+        <div className="result">
+          {compare && (
+            <strong role="status">
+              {output === expected ? "Exact match" : "Output differs"}
+            </strong>
+          )}
+          <label htmlFor="function-result">Output</label>
+          <textarea
+            id="function-result"
+            value={output}
+            readOnly
+            spellCheck={false}
+          />
+          <button
+            className="button"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(output);
+                setCopied(true);
+              } catch {
+                setError("Select the output and copy manually.");
+              }
+            }}
+          >
+            <Copy size={16} />
+            {copied ? "Copied" : "Copy output"}
+          </button>
+        </div>
+      )}
+      <hr />
+      <h3>Author examples</h3>
+      <p>
+        Run these separately. Your inputs stay in the form. A match only
+        confirms this example.
+      </p>
+      {examples.map((example, i) => (
+        <details className="sample" key={i}>
+          <summary>{example.name}</summary>
+          <pre>{JSON.stringify(example.values, null, 2)}</pre>
+          <p>Expected output</p>
+          <pre>{example.expected}</pre>
+        </details>
+      ))}
+      <button className="button" disabled={busy} onClick={() => execute(true)}>
+        <FlaskConical size={17} />
+        Check examples
+      </button>
+      {report && (
+        <div role="status">
+          <strong>
+            {report.checks.filter((c) => c.passed).length} of{" "}
+            {report.checks.length} matched
+          </strong>
+          {report.checks.map((c, i) => (
+            <p key={i}>
+              {c.name} · {c.passed ? "Match" : "Mismatch"}
+            </p>
+          ))}
+          <details>
+            <summary>Check details</summary>
+            <pre>
+              Manifest SHA-256{"\n"}
+              {report.manifestSha256}
+              {"\n"}Runner{"\n"}
+              {report.runnerBuild}
+            </pre>
+          </details>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function FunctionActions({
+  tool,
+  home,
+  edit,
+}: Props & { home: URL; edit: (t: FunctionTool) => void }) {
+  const initial = JSON.stringify(tool, null, 2);
+  const [raw, setRaw] = useState(initial);
+  const dirty = raw !== initial;
+  const [error, setError] = useState("");
+  const [share, setShare] = useState("");
+  const [status, setStatus] = useState("");
+  return (
+    <>
+      <hr />
+      <h3 id="share-function" tabIndex={-1}>
+        Share this function
+      </h3>
+      <p>
+        Anyone with the link can read the code, fields and examples. Check them
+        for private information. Your form entries and results stay out of it.
+      </p>
+      {dirty && (
+        <p>
+          Preview your edits to update the link. Run and Download still use the
+          current preview.
+        </p>
+      )}
+      <button
+        className="button"
+        disabled={dirty}
+        onClick={async () => {
+          const url = new URL(createFunction(tool).hash, home).href;
+          setShare(url);
+          try {
+            await navigator.clipboard.writeText(url);
+            setStatus("Link copied");
+          } catch {
+            setStatus("Select the link and copy it manually.");
+          }
+        }}
+      >
+        <Copy size={16} />
+        Copy function link
+      </button>
+      {share && !dirty && (
+        <>
+          <input
+            className="recipe-link"
+            aria-label="Function link"
+            readOnly
+            value={share}
+            onFocus={(e) => e.target.select()}
+          />
+          <small role="status">{status}</small>
+        </>
+      )}
+      <details className="function-source" id="function-source">
+        <summary>Edit package</summary>
+        <p>
+          Edit the JSON or paste a function package. Previewing starts a new
+          draft and clears form inputs.
+        </p>
+        <label htmlFor="function-json">Package JSON</label>
+        <textarea
+          id="function-json"
+          value={raw}
+          onChange={(e) => {
+            setRaw(e.target.value);
+            setError("");
+          }}
+          spellCheck={false}
+        />
+        {error && <p role="alert">{error}</p>}
+        <button
+          className="button"
+          onClick={(e) => {
+            try {
+              const next = parsePackage(raw);
+              if (!isFunction(next))
+                throw Error("Expected a function package.");
+              e.currentTarget.closest("details")!.open = false;
+              edit(next);
+            } catch (e) {
+              setError(message(e));
+            }
+          }}
+        >
+          Preview changes
+        </button>
+      </details>
+    </>
+  );
+}

@@ -51,6 +51,12 @@ export function Guide({ examples }: { examples: Tool[] }) {
           )}
         </pre>
         <p>
+          <b>Function</b> declares up to twelve text, number, choice or checkbox
+          fields. Its isolated JavaScript reads <code>values</code> and returns
+          plain text. Include one to five synthetic examples. Open Build a
+          function to edit a complete package.
+        </p>
+        <p>
           Keep permissions empty. Extra permissions and unknown fields are
           rejected.
         </p>

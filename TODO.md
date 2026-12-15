@@ -2,7 +2,7 @@
 
 Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the longer term.
 
-**Next up** — Give a first-time phone user a photo requirement without naming any controls. Check that they can produce the file, then send just the settings to a second device.
+**Next up** — Find one genuine recurring task, have an agent create an unlisted function, and see whether someone else can check and reuse it without help.
 
 ## v0.2 field notes
 
@@ -63,7 +63,11 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 - [ ] Check physical phone sharing and remixing in both directions. Try a large camera photo and a target too small to meet.
 - [ ] After the phone trial, design explicit local file selection for image MCP use without granting broad filesystem access.
 
-## v0.9 — Distribution and evidence
+## v0.9 — Creation, distribution and evidence
+
+- [x] Support custom forms, bounded functions, unlisted links and portable packages in the protocol, SDK and browser.
+- [x] Let agents create functions over MCP. Replay two [agent trials](evals/README.md#function-creation-trials) in the offline browser with independent cases.
+- [ ] Check whether chat clients preserve long links and whether recipients can recover with a downloaded package.
 
 - [ ] Find two recurring tasks outside image conversion and test whether a second person reuses the settings. Record the current alternative and where sharing helps.
 - [ ] Document a separate listing request through GitHub, including attribution and handling near-duplicates.

@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   HardDrive,
   ImageDown,
+  CodeXml,
   LayoutGrid,
   PackagePlus,
   ShieldCheck,
@@ -13,6 +14,8 @@ import {
 } from "lucide-react";
 import {
   createCatalog,
+  isFunction,
+  parseFunction,
   maxPackage,
   parsePackage,
   validateTool,
@@ -20,6 +23,8 @@ import {
   type Tool,
 } from "@couldya/sdk";
 import { Badge, Examples, FileZone, message, PackageLink } from "./ui";
+import { FunctionRunner, FunctionActions } from "./FunctionRunner";
+import starterFunction from "../../../registry/examples/label-planner.couldya.json";
 import { Runner } from "./Runner";
 import { ImageStudio } from "./ImageStudio";
 import { Guide, Checks } from "./Guide";
@@ -59,7 +64,16 @@ function App() {
     else history.replaceState(null, "", url);
     lastUrl.current = location.href;
   }, []);
-  const [draft, setDraft] = useState<Tool>();
+  const [edited, setDraft] = useState<Tool>();
+  const incoming = useMemo(() => {
+    if (!page.startsWith("#/function")) return;
+    try {
+      return { tool: parseFunction(page) };
+    } catch {
+      return { error: "Invalid or unsupported function link." };
+    }
+  }, [page]);
+  const draft = edited ?? incoming?.tool;
   const [error, setError] = useState("");
   const [local, setLocal] = useState<Tool[]>([]);
   const [filters, setFilters] = useState<CatalogSearch>({});
@@ -108,11 +122,17 @@ function App() {
       ? store.search(filters, local)
       : all;
   const tool = catalog ? current : draft;
+  const custom = tool && isFunction(tool);
   const previous = draft && all.find((t) => t.id === draft.id);
   const identical =
     previous && JSON.stringify(previous) === JSON.stringify(draft);
   const locked = previous && store.isShared(previous.id);
   function preview(t: Tool) {
+    if (catalog || incoming) {
+      history.pushState(null, "", new URL("#/", home));
+      lastUrl.current = location.href;
+      setPage({ page: "#/", visit: visit + 1 });
+    }
     setError("");
     setDraft(t);
     window.scrollTo(0, 0);
@@ -147,8 +167,9 @@ function App() {
         ? "Catalog"
         : "Publish a utility";
   useEffect(() => {
-    document.title = (tool?.name ?? title) + " · Couldya";
-  }, [title, tool]);
+    document.title =
+      (custom ? "Local function" : (tool?.name ?? title)) + " · Couldya";
+  }, [title, tool, custom]);
   const header = (
     <header>
       <div className="wrap">
@@ -227,6 +248,7 @@ function App() {
               setError("");
               setDraft(undefined);
               if (current) location.hash = "/catalog";
+              else if (incoming) location.hash = "/";
             }}
           >
             <ArrowLeft size={16} />
@@ -235,10 +257,10 @@ function App() {
         )}
         <div className={catalog && !current ? "head catalog-head" : "head"}>
           <div>
-            <h1>{current ? current.name : title}</h1>
+            <h1>{current || custom ? tool?.name : title}</h1>
             <p>
-              {current
-                ? current.description
+              {current || custom
+                ? tool?.description
                 : draft
                   ? "Try the utility before adding it to your browser."
                   : catalog
@@ -246,7 +268,31 @@ function App() {
                     : "Preview a package and add it to your local catalog."}
             </p>
           </div>
-          {current ? (
+          {custom ? (
+            <div className="function-links">
+              <button
+                className="button"
+                onClick={() => {
+                  const editor =
+                    document.querySelector<HTMLDetailsElement>(
+                      "#function-source",
+                    )!;
+                  editor.open = true;
+                  document.getElementById("function-json")?.focus();
+                }}
+              >
+                Edit package
+              </button>
+              <button
+                className="button"
+                onClick={() =>
+                  document.getElementById("share-function")?.focus()
+                }
+              >
+                Share
+              </button>
+            </div>
+          ) : current ? (
             <Scorecard catalog={store} tool={current} />
           ) : catalog ? (
             <a className="button" href="#/">
@@ -257,12 +303,14 @@ function App() {
             <Guide examples={examples} />
           )}
         </div>
-        {error && <p role="alert">{error}</p>}
+        {(error || incoming?.error) && (
+          <p role="alert">{error || incoming?.error}</p>
+        )}
 
         {tool ? (
           <div className="grid">
             <section className="panel">
-              {!current && (
+              {!current && !custom && (
                 <div className="intro">
                   <Badge tool={tool} />
                   <div>
@@ -271,11 +319,15 @@ function App() {
                   </div>
                 </div>
               )}
-              <Runner
-                key={JSON.stringify(tool)}
-                tool={tool}
-                shared={!!isShared}
-              />
+              {isFunction(tool) ? (
+                <FunctionRunner key={JSON.stringify(tool)} tool={tool} />
+              ) : (
+                <Runner
+                  key={JSON.stringify(tool)}
+                  tool={tool}
+                  shared={!!isShared}
+                />
+              )}
             </section>
             <aside>
               <section className="panel details">
@@ -285,7 +337,9 @@ function App() {
                     <ImageDown size={18} /> Create a size recipe
                   </a>
                 )}
-                {!current && <Scorecard catalog={store} tool={tool} />}
+                {(!current || custom) && (
+                  <Scorecard catalog={store} tool={tool} />
+                )}
                 <hr />
                 {current ? (
                   <>
@@ -328,6 +382,14 @@ function App() {
                   </>
                 )}
                 <PackageLink tool={tool} />
+                {isFunction(tool) && (
+                  <FunctionActions
+                    key={JSON.stringify(tool)}
+                    tool={tool}
+                    home={home}
+                    edit={preview}
+                  />
+                )}
                 {current && !isShared && (
                   <button
                     className="back danger"
@@ -412,19 +474,37 @@ function App() {
           </section>
         ) : (
           <>
-            <a className="create-image" href="#/image">
-              <span className="badge photo">
-                <ImageDown />
-              </span>
-              <div>
-                <h2>Resize or compress a photo</h2>
-                <p>
-                  Choose dimensions, format and file size. Share a reusable
-                  link. Your photo stays on this device.
-                </p>
-              </div>
-              <ArrowRight />
-            </a>
+            <div className="quick-start">
+              <a className="create-image" href="#/image">
+                <span className="badge photo">
+                  <ImageDown />
+                </span>
+                <div>
+                  <h2>Resize or compress a photo</h2>
+                  <p>
+                    Choose dimensions, format and file size. Share a reusable
+                    link. Your photo stays on this device.
+                  </p>
+                </div>
+                <ArrowRight />
+              </a>
+              <button
+                className="create-image create-function"
+                onClick={() => preview(validateTool(starterFunction))}
+              >
+                <span className="badge script">
+                  <CodeXml />
+                </span>
+                <span>
+                  <strong>Build a function</strong>
+                  <span>
+                    Try a label sheet planner. Edit the code, fields and
+                    examples to make your own.
+                  </span>
+                </span>
+                <ArrowRight />
+              </button>
+            </div>
             <div className="grid">
               <FileZone
                 large

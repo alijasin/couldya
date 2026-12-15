@@ -8,12 +8,19 @@ export {
   maxPackage,
   maxImage,
   type Tool,
+  type Field,
+  type FunctionCase,
+  type FunctionTool,
+  type Values,
+  validateValues,
   type DiscoveryEntry,
   type Input,
   type Format,
   type Resize,
   type QualityReport,
 } from "@couldya/protocol";
+export { createFunction, isFunction, parseFunction } from "./functions";
+export { checkFunction } from "./checkFunction";
 export { run } from "@couldya/engine";
 export { imageRecipe, parseImageRecipe } from "./imageRecipe";
 

@@ -228,6 +228,12 @@ p {
   opacity: 0.55;
   cursor: default;
 }
+.quick-start {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
 .create-image {
   display: flex;
   align-items: center;
@@ -236,7 +242,6 @@ p {
   border: 1px solid #f1d7bc;
   border-radius: 18px;
   padding: 20px 24px;
-  margin-bottom: 22px;
 }
 .create-image:hover {
   background: #ffead2;
@@ -954,4 +959,105 @@ input[type="range"] {
     grid-column: 1 / -1;
     margin: 0;
   }
+}
+
+.create-function {
+  text-align: left;
+  background: #edf3ff;
+  border-color: #d2def4;
+}
+.create-function:hover {
+  background: #e4edff;
+}
+.create-function strong {
+  display: block;
+  font: 700 23px/1.13 var(--display);
+  letter-spacing: -0.045em;
+}
+.create-function strong + span {
+  display: block;
+  margin-top: 4px;
+  line-height: 1.55;
+  font-size: 15px;
+  color: #465979;
+}
+.create-function .badge.script {
+  background: #d5e4ff;
+  color: #335fa2;
+}
+.function-editor fieldset,
+.function-editor label {
+  grid-template-columns: minmax(0, 1fr);
+}
+.function-editor textarea {
+  min-height: 82px;
+}
+.function-editor input,
+.function-editor select,
+.function-editor textarea {
+  min-width: 0;
+  font-size: 16px;
+}
+.function-editor label,
+.function-editor summary,
+.function-editor small {
+  overflow-wrap: anywhere;
+}
+.function-editor .sample,
+.function-editor > .button,
+.function-source,
+.function-source p {
+  margin-block: 14px;
+}
+.function-editor > .button {
+  width: 100%;
+}
+.function-source textarea {
+  min-height: 320px;
+  margin-top: 8px;
+  font: 14px/1.45 monospace;
+}
+@media (max-width: 540px) {
+  .quick-start .create-image {
+    padding: 16px 12px;
+    gap: 12px;
+  }
+  .quick-start .badge {
+    display: none;
+  }
+  .filters span {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+}
+
+.function-links {
+  display: flex;
+  gap: 8px;
+}
+.function-editor .unreviewed {
+  display: block;
+  margin-bottom: 10px;
+  color: #704523;
+}
+.function-editor .source summary {
+  color: #704523;
+}
+.function-editor > details summary,
+.function-source summary {
+  padding-block: 10px;
+}
+.function-links {
+  flex-shrink: 0;
+}
+details.function-source[open] {
+  min-width: 0;
+}
+.function-editor > details,
+.function-editor pre,
+.function-editor label {
+  min-width: 0;
+}
+.function-editor .source {
+  margin-bottom: 18px;
 }

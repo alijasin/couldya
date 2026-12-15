@@ -60,7 +60,7 @@ test("read-only MCP exposes metadata and checks without a browser or run permiss
     async (client) => {
       expect(
         (await client.listTools()).tools.map((t) => t.name).sort(),
-      ).toEqual(["inspect", "search"]);
+      ).toEqual(["create_function", "inspect", "search"]);
       const found = await client.callTool({ name: "search", arguments: {} });
       const { tools, runEnabled } = found.structuredContent as SearchResult;
       expect(runEnabled).toBe(false);
@@ -98,6 +98,7 @@ test("fresh MCP client finds, inspects and runs all three text examples offline"
   await session(true, async (client) => {
     const tools = (await client.listTools()).tools;
     expect(tools.map((t) => t.name).sort()).toEqual([
+      "create_function",
       "inspect",
       "run",
       "search",
@@ -230,6 +231,107 @@ test("MCP rejects stale pins, invalid input and stale evidence without echoing t
       await reject({}, /pin mismatch/);
     },
     root,
+    "nonexistent",
+  );
+});
+
+test("agents can create unlisted form links without execution, and a recipient can independently check them offline", async ({
+  page,
+  context,
+}) => {
+  const site = process.env.COULDYA_URL ?? "/";
+  await page.goto(site + "api/v1/example.html");
+  await expect(page.getByRole("button", { name: "Run locally" })).toBeEnabled();
+  await context.setOffline(true);
+  await session(
+    false,
+    async (client) => {
+      for (const trial of [
+        {
+          id: "volunteer-groups",
+          pin: "fa2c9ea7771a8a34bcf073016690b65fd06a4fbc5b903175130ffa4ed7065e0a",
+          cases: [
+            {
+              name: "Two case variants",
+              values: {
+                names: " Jo \r\n\t\njo\nJo\nYu\n Max",
+                groups: "2",
+                dedupe: true,
+              },
+              expected: "Group 1: Jo, Yu\nGroup 2: jo, Max",
+            },
+            {
+              name: "Empty groups",
+              values: { names: "A\nA", groups: "3", dedupe: false },
+              expected: "Group 1: A\nGroup 2: A\nGroup 3: (empty)",
+            },
+          ],
+        },
+        {
+          id: "floor-tile-boxes",
+          pin: "aaaeb4196276387bd80c7ba66bbde9e9ee578e09dbe71f3f8e0130b2247eed76",
+          cases: [
+            {
+              name: "Exact decimal fit",
+              values: { length: 2.1, width: 3, coverage: 1.26, waste: "0%" },
+              expected: "5 boxes",
+            },
+            {
+              name: "Just beyond a full box",
+              values: { length: 2.101, width: 3, coverage: 1.26, waste: "0%" },
+              expected: "6 boxes",
+            },
+          ],
+        },
+      ]) {
+        const pkg = JSON.parse(
+          readFileSync("evals/fixtures/" + trial.id + ".couldya.json", "utf8"),
+        );
+        const create = (value: unknown) =>
+          client.callTool({
+            name: "create_function",
+            arguments: { package: value },
+          });
+        const response = await create(pkg);
+        expect(response.structuredContent).toMatchObject({
+          manifestSha256: trial.pin,
+          listed: false,
+          status: "unexecuted",
+        });
+        const url = new URL(
+          (response.structuredContent as { url: string }).url,
+        );
+        expect(url.origin + url.pathname).toBe(
+          "https://alijasin.github.io/couldya/",
+        );
+        expect(url.search).toBe("");
+        const checked = await page.evaluate(
+          async ({ hash, cases }) => {
+            const sdk: typeof import("@couldya/sdk") = await import(
+              new URL("sdk.js", location.href).href
+            );
+            const tool = sdk.parseFunction(hash);
+            return [
+              await sdk.checkFunction(tool),
+              await sdk.checkFunction(tool, cases),
+            ];
+          },
+          { hash: url.hash, cases: trial.cases },
+        );
+        expect(checked.map((r) => r.origin)).toEqual(["package", "caller"]);
+        for (const report of checked) {
+          expect(report.manifestSha256).toBe(trial.pin);
+          expect(report.checks).toHaveLength(
+            report.origin === "caller" ? 2 : 3,
+          );
+          expect(report.checks.every((c) => c.passed)).toBe(true);
+        }
+        const invalid = await create({ ...pkg, permissions: ["network"] });
+        expect(invalid.isError).toBe(true);
+        expect(invalid.structuredContent).toBeUndefined();
+      }
+    },
+    process.cwd(),
     "nonexistent",
   );
 });

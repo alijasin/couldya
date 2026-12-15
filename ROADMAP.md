@@ -4,7 +4,7 @@ Build once. Run locally. Share the result.
 
 Our [founding principles](PHILOSOPHY.md) apply throughout. The [demo](https://alijasin.github.io/couldya/) is open for early testing. Our [to-do list](TODO.md) tracks current work and feedback. Later milestones describe our direction, with less certainty further out.
 
-**Current milestone — v0.8, resize a photo and share the settings.** Can a first-time user meet an upload requirement without instructions? Can a second person reuse the solution with their own file? Keep the four reviewed tools in the [catalog](https://alijasin.github.io/couldya/#/catalog) separate from unlisted links.
+**Current milestone — v0.9, create and reuse functions.** Can someone turn a task the host never anticipated into a working utility that another person can inspect, check and reuse? Keep unlisted packages separate from the four reviewed tools in the [catalog](https://alijasin.github.io/couldya/#/catalog). The physical phone trial from v0.8 remains open.
 
 ## v0.1–0.6 — Shipped
 
@@ -39,7 +39,9 @@ An organizer specifies an image format, dimensions and size limit. A recipient o
 
 ## v0.9 — Will people and agents find and reuse Couldya?
 
-Test the same idea beyond photos. Try two distinct tasks drawn from real requests, such as comparing lists under agreed matching rules or cleaning a text export. Record who needed the result, how they did it before and whether anyone reused the settings. A successful conversion alone tells us little about demand for sharing.
+In v0.9.0, [two agents](evals/README.md#function-creation-trials) generated unlisted functions through MCP. Authors can define the form, logic and examples. Recipients can supply independent cases in the browser or SDK. This demonstrates creation with a known connection.
+
+Test the same idea on recurring tasks drawn from real requests. Record who needed the result, how they did it before and whether anyone reused the settings. A successful conversion alone tells us little about demand for sharing.
 
 Let contributors propose a public listing through GitHub. Require a reproducible example and check the claimed outcome against independent fixtures. Group solutions by task. Give credit for reusable tests as well as implementations. Keep author history, measured results and recommendations separate.
 

@@ -8,7 +8,7 @@ import {
 import type { Job } from "@couldya/protocol";
 import { encodeImage } from "./encode";
 import { imageLayout } from "./geometry";
-async function run(job: Exclude<Job, { kind: "script" }>) {
+async function run(job: Extract<Job, { kind: "image" | "text" }>) {
   if (job.kind === "text") return transform(job.text, job.steps);
   const { file, quality, format } = job;
   if (file.size > maxImage || !imageTypes.includes(file.type))

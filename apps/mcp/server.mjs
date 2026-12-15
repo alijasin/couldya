@@ -1,8 +1,13 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
-import { maxText, schema } from "@couldya/protocol";
-import { qualityForBuild, searchMetadata } from "@couldya/sdk/catalog";
+import { functionSchema, maxText, schema } from "@couldya/protocol";
+import { createFunction } from "@couldya/sdk/functions";
+import {
+  manifestSha256,
+  qualityForBuild,
+  searchMetadata,
+} from "@couldya/sdk/catalog";
 import {
   execute,
   loadIndex,
@@ -76,6 +81,30 @@ function createServer(index, enabled) {
         quality: checks
           ? { status: "passed", ...checks }
           : { status: "unknown" },
+      });
+    }),
+  );
+
+  server.registerTool(
+    "create_function",
+    {
+      description:
+        "Make a portable, unlisted Couldya function link. Supply a schema 1 package with permissions [], recipe.kind 'function', named fields and 1–5 synthetic examples. Source is a JavaScript function body reading values.<key> and returning a string. Use a choice for whole-number menus, or validate integers in the function. No host APIs. The entire package including code and examples goes in the URL. No private data. Validates structure only, never runs or uploads.",
+      inputSchema: input({ package: functionSchema }),
+      annotations: readOnly,
+    },
+    guarded(async ({ package: pkg }) => {
+      let built;
+      try {
+        built = createFunction(pkg);
+      } catch {
+        throw new LocalError("Expected a valid function package up to 16 KB.");
+      }
+      return json({
+        url: new URL(built.hash, "https://alijasin.github.io/couldya/").href,
+        manifestSha256: await manifestSha256(built.tool),
+        status: "unexecuted",
+        listed: false,
       });
     }),
   );

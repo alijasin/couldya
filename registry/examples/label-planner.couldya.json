@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "id": "label-planner",
+  "name": "Label sheet planner",
+  "version": "1.0.0",
+  "description": "Plan a print run and see how many label sheets to load.",
+  "permissions": [],
+  "recipe": {
+    "kind": "function",
+    "fields": [
+      {
+        "key": "project",
+        "label": "Project name",
+        "type": "text"
+      },
+      {
+        "key": "count",
+        "label": "Labels needed",
+        "type": "number",
+        "min": 1,
+        "max": 1000000
+      },
+      {
+        "key": "layout",
+        "label": "Labels per sheet",
+        "type": "choice",
+        "options": [
+          "8",
+          "12",
+          "24",
+          "30"
+        ]
+      },
+      {
+        "key": "extra",
+        "label": "Include a spare sheet",
+        "type": "boolean"
+      }
+    ],
+    "source": "const { project, count, layout, extra } = values;\nconst sheets = Math.ceil(count / Number(layout)) + Number(extra);\nconst spare = sheets * Number(layout) - Math.ceil(count);\nreturn (project.trim() || 'Print run') + '\\nSheets: ' + sheets + '\\nUnused labels: ' + spare;",
+    "examples": [
+      {
+        "name": "Partial sheet",
+        "values": {
+          "project": "Market",
+          "count": 50,
+          "layout": "24",
+          "extra": false
+        },
+        "expected": "Market\nSheets: 3\nUnused labels: 22"
+      },
+      {
+        "name": "Exact fit with a spare",
+        "values": {
+          "project": "",
+          "count": 16,
+          "layout": "8",
+          "extra": true
+        },
+        "expected": "Print run\nSheets: 3\nUnused labels: 8"
+      }
+    ]
+  }
+}

@@ -67,17 +67,56 @@ The SDK emits the original v1 link for JPEG or WebP with a file cap and no other
 
 The worker resizes before encoding. The optional `recipe.maxOutputKB` is a hard limit of 1–20,000 decimal KB. A miss rejects the run. JPEG and WebP try the requested quality (1–100) first, then search lower settings when capped. Defaults are 100 with a cap and 90 without. PNG always takes one attempt and has no quality option in the link. The worker makes at most nine attempts within its deadline. Encoders vary by browser. The CLI and MCP adapter still handle text only.
 
+## Portable functions
+
+A [function package](../registry/examples/label-planner.couldya.json) describes a form and its computation. The manifest uses schema 1 with empty permissions. A function is unlisted and unreviewed. Use it with the v0.9 browser SDK or later.
+
+- `recipe.kind` is `"function"`. Declare 1–12 fields with distinct keys, a label and a type. Keys begin with a lowercase ASCII letter, then use letters, digits or underscores, up to 32 characters. Object prototype names are reserved.
+- `text` takes a string, `number` takes a finite number with optional inclusive `min` and `max`, `boolean` takes true or false and `choice` takes one exact string from 2–16 distinct `options`. Supply every key, without extras. String values together can use up to 200,000 UTF-16 code units.
+- `source` is a synchronous JavaScript body of at most 12,000 code units. Read `values` and return a string of up to 200,000 code units. The [QuickJS worker limits](../README.md#execution-limits) apply to each call.
+- Include 1–5 `examples` with `name`, `values` and an exact `expected` string. The entire package must fit in 16 KiB. Validation checks structure and field values. It cannot establish that the source will run or give the expected answer.
+
+```js
+import { createFunction, parseFunction, run, checkFunction } from "./sdk.js";
+
+const { hash } = createFunction({
+  schema: 1, id: "packing", name: "Cartons", version: "1.0.0",
+  description: "Count whole cartons for a shipment.", permissions: [],
+  recipe: {
+    kind: "function",
+    fields: [
+      { key: "items", type: "number", label: "Items", min: 0 },
+      { key: "capacity", type: "number", label: "Items per carton", min: 1 }
+    ],
+    source: "return String(Math.ceil(values.items / values.capacity));",
+    examples: [{ name: "Partial box", values: { items: 13, capacity: 6 }, expected: "3" }]
+  }
+});
+const tool = parseFunction(hash);
+// After review and explicit authorization, run checks locally.
+const author = await checkFunction(tool);
+const independent = await checkFunction(tool, [
+  { name: "Exact fit", values: { items: 12, capacity: 6 }, expected: "2" }
+]);
+const answer = await run(tool, { values: { items: 17, capacity: 8 } });
+```
+
+`checkFunction(tool, cases?, {signal}?)` snapshots and validates the cases before execution. It reports package or caller origin, manifest SHA-256, runner build and exact matches by name. A mismatch returns false. A worker error or cancellation rejects the call. These results never become shared catalog evidence.
+
+`createFunction` returns the normalized tool and a `#/function/v1/` fragment containing its UTF-8 JSON encoded as unpadded base64url. Resolve against the application root. The fragment is readable by anyone who receives it and may remain in history. Keep personal information out of package definitions. The generated link excludes runtime inputs and independent checks. Opening a link only renders the package. Review it before running or saving locally.
+
 ## Local MCP
 
 Follow [setup](../README.md#connect-a-local-agent-with-mcp) to build the catalog and generate the client configuration. The client starts `node /absolute/path/to/apps/mcp/server.mjs` over stdio. The server reads its own checkout's `dist/api/v1/` regardless of the client's working directory. Restart it after rebuilding or updating the checkout.
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
+| `create_function` | `package` containing a complete function manifest | Unlisted `url`, `manifestSha256`, `listed: false` and `status: "unexecuted"`. No upload or execution. |
 | `search` | Optional `query` of up to 512 characters | Shared text entries, in order, and `runEnabled`. Omitting the query lists all. |
 | `inspect` | `id` from search | Verified metadata, execution conditions, manifest hash, `runEnabled` and `quality`. Missing or stale checks give `quality.status` of `unknown`. |
 | `run` | `id`, reviewed `manifestSha256` and `text` of up to 200,000 UTF-16 code units | Plain text and a structured result with `id`, `manifestSha256` and `text`. Check for protocol errors and `isError` first. |
 
-Search and inspection start no browser or worker. Passing `--allow-run` when starting the server grants that client execution access to the shared text utilities for the session. Use the host's approval controls for each call. The server has no confirmation UI. Only send approved data. A hash binds the selection to specific bytes and cannot establish user consent or publisher identity.
+Creation, search and inspection start no browser or worker. The server generates links for the public Couldya site. Inspect the package and run examples in the browser or SDK. Passing `--allow-run` when starting the server grants that client execution access to the shared text utilities for the session. Use the host's approval controls for each call. The server has no confirmation UI. Only send approved data. A hash binds the selection to specific bytes and cannot establish user consent or publisher identity.
 
 The server checks the selected manifest, SDK and versioned evidence before execution. If a pin changes, review the new selection before retrying. Each run uses a fresh offline browser and the same bounded worker as the CLI. One run can be active per server. Cancelling a request closes its browser. Utility diagnostics such as invalid JSON can be successful text results, as described below.
 
@@ -144,13 +183,13 @@ Once the module and catalog are loaded, execution works offline. A client fetchi
 | `getDiagnostic(tool, result, input)` | For a text result, return the matching declared diagnostic or null. Script manifests can declare exact messages in `recipe.diagnostics` with an optional JSON syntax hint. Browser clients may append parser coordinates without quoting input. |
 | `createCatalog({version: 1, tools}, options?)` | Validate all manifests and reject duplicate shared IDs. Read-only unless given a storage provider. |
 | `catalog.list()`, `catalog.get(id)`, `catalog.isShared(id)` | Discover utilities, retrieve a manifest or check its origin. Unknown lookups throw. |
-| `catalog.search({query, input})` | Return matching manifests in catalog order. Both fields are optional. Use `"text"` for text and script recipes or `"image"` for image recipes. |
+| `catalog.search({query, input})` | Return matching manifests in catalog order. Both fields are optional. Use `"text"` for text and script recipes, `"image"` for images or `"form"` for functions. |
 | `qualityForBuild(tool, evidence, build)` | For a verified manifest, match evidence against the expected `runnerBuild` and `sdkSha256` from a trusted discovery index. Returns a promise for the checks or `null`. Browser catalogs use their embedded runner fingerprint. |
 | `searchMetadata(entries, query)` | Filter discovery entries or manifests in order using the same term matching. Returns a new array of original entries. Verify the selected manifest separately before running it. |
 | `sampleImage()` | Create the example PNG locally. Returns a promise for a transparent 240 × 160 File with an orange circle. |
 | `run(tool, input, {signal}?)` | Return a promise for a string or Blob. Reject on invalid input, execution error, cancellation or timeout. Each call creates and terminates its own worker. |
 
-Use `{text: "…"}` for text and script recipes. For images pass `{file, format, quality}` with a browser File. Omitted format and quality default to the first declared format and package quality. See [limits and script behavior](../README.md#execution-limits).
+Use `{text: "…"}` for text and script recipes. For functions pass `{values}` with the exact fields. For images pass `{file, format, quality}` with a browser File. Omitted format and quality default to the first declared format and package quality. See [limits and script behavior](../README.md#execution-limits).
 
 Search runs locally. Each whitespace-separated term must appear as a case-insensitive substring in the name, ID or description. Terms may match different fields. Empty queries match all utilities of the requested input type. Search ignores recipe source and leaves `list()` and `get(id)` unchanged.
 

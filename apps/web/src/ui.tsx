@@ -35,7 +35,7 @@ export function PrivacyBadge({ image }: { image: boolean }) {
   );
 }
 export function Badge({ tool }: { tool: Tool }) {
-  if (tool.recipe.kind === "script")
+  if (tool.recipe.kind === "script" || tool.recipe.kind === "function")
     return (
       <span className="badge script">
         <CodeXml />
@@ -136,7 +136,7 @@ export function PackageLink({ tool }: { tool: Tool }) {
       download={tool.id + ".couldya.json"}
       href={
         "data:application/json;charset=utf-8," +
-        encodeURIComponent(JSON.stringify(tool, null, 2))
+        encodeURIComponent(JSON.stringify(tool))
       }
     >
       <Download size={17} />

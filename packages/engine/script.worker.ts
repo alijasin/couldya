@@ -3,10 +3,14 @@ import { newQuickJSWASMModuleFromVariant } from "quickjs-emscripten-core";
 import { maxText } from "@couldya/protocol/limits";
 import type { Job } from "@couldya/protocol";
 
-type ScriptJob = Extract<Job, { kind: "script" }>;
+type ScriptJob = Extract<Job, { kind: "script" | "function" }>;
 
-async function execute({ source, text }: ScriptJob) {
-  if (text.length > maxText) throw Error("Text is too long.");
+async function execute(job: ScriptJob) {
+  const { source } = job;
+  const parameter = job.kind === "script" ? "text" : "values";
+  const argument = job.kind === "script" ? job.text : job.values;
+  if (typeof argument === "string" && argument.length > maxText)
+    throw Error("Text is too long.");
   const engine = await newQuickJSWASMModuleFromVariant(variant);
   const vm = engine.newContext();
   try {
@@ -18,10 +22,12 @@ async function execute({ source, text }: ScriptJob) {
     // Both compilation and execution happen in the guest. Register no host
     // functions or module loader. Never marshal guest objects or exceptions.
     const result = vm.evalCode(
-      '(function (text) {\n"use strict";\n' +
+      "(function (" +
+        parameter +
+        ') {\n"use strict";\n' +
         source +
         "\n})(" +
-        JSON.stringify(text) +
+        JSON.stringify(argument) +
         ")",
       "utility.js",
       { type: "global" },

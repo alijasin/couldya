@@ -1,5 +1,6 @@
 import {
   validateTool,
+  validateValues,
   maxText,
   maxImage,
   type Tool,
@@ -11,6 +12,14 @@ import ScriptWorker from "./script.worker?worker&inline";
 
 function prepare(tool: Tool, input: Input): Job {
   const recipe = validateTool(tool).recipe;
+  if (recipe.kind === "function") {
+    if (!("values" in input)) throw Error("Expected form values.");
+    return {
+      kind: "function",
+      source: recipe.source,
+      values: validateValues(recipe.fields, input.values),
+    };
+  }
   if (recipe.kind === "image") {
     if (!("file" in input) || !(input.file instanceof File))
       throw Error("Expected an image File.");
@@ -46,7 +55,8 @@ export async function run(
 ): Promise<string | Blob> {
   signal?.throwIfAborted();
   const job = prepare(tool, input);
-  const worker = job.kind === "script" ? new ScriptWorker() : new RunWorker();
+  const isolated = job.kind === "script" || job.kind === "function";
+  const worker = isolated ? new ScriptWorker() : new RunWorker();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let abort: () => void = () => {};
   try {
@@ -55,7 +65,7 @@ export async function run(
       signal?.addEventListener("abort", abort, { once: true });
       timer = setTimeout(
         () => reject(Error("Time limit reached. Try a smaller input.")),
-        job.kind === "script" ? 5000 : 20000,
+        isolated ? 5000 : 20000,
       );
       worker.onmessage = ({ data }) =>
         data.error ? reject(Error(data.error)) : resolve(data.result);

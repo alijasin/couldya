@@ -8,6 +8,14 @@ Couldya runs small utilities in your browser. Open **Catalog → Image converter
 
 Try [Compare lists](https://alijasin.github.io/couldya/tools/compare-lists/), [Word counter](https://alijasin.github.io/couldya/tools/word-counter/) or [Image converter](https://alijasin.github.io/couldya/tools/image-converter/) without using personal data. Choose **Try an example → Load example**, then run it. Each shared utility has a permanent page with sample input and expected output. You can read the example without JavaScript.
 
+## Build a function
+
+Open [Couldya](https://alijasin.github.io/couldya/) and choose **Build a function**. Start with the [label sheet planner](registry/examples/label-planner.couldya.json). Review the code, choose **Check examples**, then try a different print run. To test a result yourself, select **Compare with my expected output**. The function never sees your expected answer.
+
+Choose **Edit package** to change the JSON or paste a new function. **Preview changes** builds its form without executing code. **Share → Copy function link** includes the entire package, including source and author examples. Use synthetic examples only. Anyone with the link can read it. Form entries, personal checks and results stay out of the link. If a chat app truncates a long link, send the downloaded package instead. Opening it does not run code or save a catalog entry.
+
+Try the [two agent-created functions](evals/README.md#function-creation-trials) or read the [SDK guide](docs/protocol.md#portable-functions).
+
 ## Share an image recipe
 
 Open the [image converter](https://alijasin.github.io/couldya/tools/image-converter/) or choose **Resize or compress a photo** on the homepage. The converter starts with WebP and no file limit. The homepage shortcut starts with JPEG and a 200 KB limit. Both open the same editor.
@@ -61,7 +69,7 @@ The [local MCP server](apps/mcp/server.mjs) offers Word counter, Compare lists a
 Use a reviewed checkout, Node.js 24 and `npm ci`. On Windows the runner uses Edge by default. Elsewhere install Chromium with `npx playwright install chromium`. From the project root, choose one setup command.
 
 ```sh
-# Search and inspect only
+# Search, inspect and generate unlisted function links without execution
 npm run setup:mcp
 
 # Also let the connected client run reviewed text utilities
@@ -69,6 +77,8 @@ npm run setup:mcp -- --allow-run
 ```
 
 Setup builds and checks the local artifacts, then prints a configuration with absolute paths. Add the printed `couldya` entry to your client's MCP servers and reconnect. Setup leaves client settings unchanged. For clients with separate fields, use the printed command and argument list. After building, `node apps/mcp/config.mjs` prints the configuration again, with the same optional flag.
+
+For a new utility, try asking “Make a volunteer group allocator using `create_function`. Give me the link with two made-up examples.” The tool validates the package and returns an unlisted link. It cannot run new code. Review and test in the browser. The agent host sees the full package.
 
 Try asking the connected agent to “Find a utility to minify JSON, inspect its checks, then run it on `[ 9007199254740993, 12.50 ]`.” Expect `[9007199254740993,12.50]`. The agent host can see the input and result. Use synthetic data when testing. See [MCP access and privacy](docs/protocol.md#local-mcp) for the approval model.
 
@@ -122,13 +132,14 @@ Version 1 accepts UTF-8 JSON up to 16 KiB. See the [schema](packages/protocol/in
 - **Text** applies up to ten ordered operations to lines of text. Input is limited to 200,000 UTF-16 code units. Line endings become LF. Sorting follows JavaScript string order.
 - **Image** offers one or more output formats and a default quality. PNG, JPEG and WebP support depends on browser codecs. Use still images up to 20 MiB, 25 megapixels and 16,384 pixels per side. JPEG flattens transparency onto white. Animation and metadata may be lost.
 
+- **Function** describes a form with text, number, choice and checkbox fields. Its JavaScript body reads `values` and returns plain text. Author examples travel with the package. Functions can be shared directly and saved locally.
 - **Script** accepts a synchronous JavaScript function body in `recipe.source` (up to 12,000 UTF-16 code units). Read `text` and return a string. Both input and output are limited to 200,000 UTF-16 code units. For example, try `{"kind":"script","source":"return text.split('').join(' ');"}` as a recipe. See the [word counter package](registry/word-counter.couldya.json) or [run it](https://alijasin.github.io/couldya/#/catalog/word-counter).
 
 ## Execution limits
 
 The host generates controls. Built-in operations run in a disposable Web Worker with a 20-second deadline. Large images can still exhaust memory during decoding, before the dimension check.
 
-Scripts run only on request, in a fresh [QuickJS WebAssembly interpreter](https://github.com/justjake/quickjs-emscripten) inside a separate disposable worker. The guest receives text only. We provide no host callbacks, module loader, DOM, network, clipboard or device APIs. The interpreter gets an 8 MiB allocation budget, a 256 KiB stack limit and a one-second interrupt deadline. A separate five-second worker timer covers startup and execution. These are execution limits, not caps on total browser memory or hard real-time guarantees.
+Scripts and functions run only on request, in a fresh [QuickJS WebAssembly interpreter](https://github.com/justjake/quickjs-emscripten) inside a separate disposable worker. The guest receives only the declared text or form values. We provide no host callbacks, module loader, DOM, network, clipboard or device APIs. The interpreter gets an 8 MiB allocation budget, a 256 KiB stack limit and a one-second interrupt deadline. A separate five-second worker timer covers startup and execution. These are execution limits, not caps on total browser memory or hard real-time guarantees.
 
 The script runner is experimental. Package checks validate structure and permissions. They do not prove the code correct or trustworthy. Inspect the source before running an unfamiliar package and treat output as untrusted text.
 

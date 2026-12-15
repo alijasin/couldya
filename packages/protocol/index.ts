@@ -55,6 +55,124 @@ const label = (max: number) =>
     .min(1)
     .max(max)
     .regex(/^[^\p{Cc}\p{Cf}]+$/u, "Remove invisible control characters");
+const key = z
+  .string()
+  .regex(/^[a-z][a-zA-Z0-9_]{0,31}$/)
+  .refine(
+    (v) => !Object.hasOwn(Object.prototype, v) && v !== "prototype",
+    "Choose a non-reserved field key.",
+  );
+const field = { key, label: label(64) };
+const control = z.discriminatedUnion("type", [
+  z.strictObject({ ...field, type: z.literal("text") }),
+  z.strictObject({ ...field, type: z.literal("boolean") }),
+  z
+    .strictObject({
+      ...field,
+      type: z.literal("number"),
+      min: z.number().optional(),
+      max: z.number().optional(),
+    })
+    .refine(
+      (f) => f.min === undefined || f.max === undefined || f.min <= f.max,
+      "Invalid number range.",
+    ),
+  z.strictObject({
+    ...field,
+    type: z.literal("choice"),
+    options: z
+      .array(label(64))
+      .min(2)
+      .max(16)
+      .refine((a) => new Set(a).size === a.length, "Duplicate choice."),
+  }),
+]);
+export type Field = z.infer<typeof control>;
+const valuesSchema = z.record(
+  key,
+  z.union([z.string().max(maxText), z.number(), z.boolean()]),
+);
+export type Values = z.infer<typeof valuesSchema>;
+export const functionCases = z
+  .array(
+    z.strictObject({
+      name: label(64),
+      values: valuesSchema,
+      expected: z.string().max(maxText),
+    }),
+  )
+  .min(1)
+  .max(5);
+export type FunctionCase = z.infer<typeof functionCases>[number];
+
+export function validateValues(fields: Field[], input: unknown): Values {
+  if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    Object.keys(input).length !== fields.length
+  )
+    throw Error("Provide exactly the declared fields.");
+  const values: Values = {};
+  let length = 0;
+  for (const f of fields) {
+    if (!Object.hasOwn(input, f.key)) throw Error("Missing field: " + f.key);
+    const v = (input as Record<string, unknown>)[f.key];
+    if (
+      f.type === "number" &&
+      typeof v === "number" &&
+      Number.isFinite(v) &&
+      (f.min === undefined || v >= f.min) &&
+      (f.max === undefined || v <= f.max)
+    ) {
+      values[f.key] = v;
+    } else if (f.type === "boolean" && typeof v === "boolean") {
+      values[f.key] = v;
+    } else if (
+      typeof v === "string" &&
+      (f.type === "text" || (f.type === "choice" && f.options.includes(v)))
+    ) {
+      length += v.length;
+      if (length > maxText)
+        throw Error("Combined text exceeds 200,000 characters.");
+      values[f.key] = v;
+    } else throw Error("Invalid value for field: " + f.key);
+  }
+  return values;
+}
+
+const source = z
+  .string()
+  .trim()
+  .min(1)
+  .max(12000)
+  .regex(/^[^\0]+$/);
+export const functionRecipe = z
+  .strictObject({
+    kind: z.literal("function"),
+    fields: z.array(control).min(1).max(12),
+    source,
+    examples: functionCases,
+  })
+  .superRefine(({ fields, examples }, ctx) => {
+    if (new Set(fields.map((f) => f.key)).size !== fields.length) {
+      ctx.addIssue({ code: "custom", message: "Field keys must be unique." });
+      return;
+    }
+    examples.forEach(({ values }, i) => {
+      try {
+        validateValues(fields, values);
+      } catch {
+        ctx.addIssue({
+          code: "custom",
+          path: ["examples", i],
+          message: "Example values must match the fields.",
+        });
+      }
+    });
+  });
+export type FunctionRecipe = z.infer<typeof functionRecipe>;
+
 export const schema = z.strictObject({
   schema: z.literal(1),
   id: z
@@ -74,6 +192,7 @@ export const schema = z.strictObject({
   description: label(160),
   permissions: z.array(z.never()).max(0),
   recipe: z.discriminatedUnion("kind", [
+    functionRecipe,
     z.strictObject({
       kind: z.literal("image"),
       formats: z
@@ -102,16 +221,13 @@ export const schema = z.strictObject({
         .min(1)
         .max(8)
         .optional(),
-      source: z
-        .string()
-        .trim()
-        .min(1)
-        .max(12000)
-        .regex(/^[^\0]+$/),
+      source,
     }),
   ]),
 });
 export type Tool = z.infer<typeof schema>;
+export const functionSchema = schema.extend({ recipe: functionRecipe });
+export type FunctionTool = z.infer<typeof functionSchema>;
 
 // Explicit allowlist. Neither script source nor recipe steps belong in discovery.
 export function describeTool(value: Tool) {
@@ -125,6 +241,16 @@ export function describeTool(value: Tool) {
     permissions,
     kind: recipe.kind,
   };
+  if (recipe.kind === "function")
+    return {
+      ...common,
+      input: {
+        type: "form" as const,
+        fields: recipe.fields,
+        maxCodeUnits: maxText,
+      },
+      output: { type: "text" as const },
+    };
   if (recipe.kind === "image") {
     return {
       ...common,
@@ -196,7 +322,9 @@ export const reportSchema = z.strictObject({
 export type QualityReport = z.infer<typeof reportSchema>;
 export type Format = z.infer<typeof format>;
 export type Input =
-  { text: string } | { file: File; format?: Format; quality?: number };
+  | { values: Values }
+  | { text: string }
+  | { file: File; format?: Format; quality?: number };
 export type Job =
   | {
       kind: "image";
@@ -207,6 +335,7 @@ export type Job =
       resize?: Resize;
     }
   | { kind: "script"; text: string; source: string }
+  | { kind: "function"; values: Values; source: string }
   | { kind: "text"; text: string; steps: (typeof steps)[number][] };
 export function packageSchema() {
   return z.toJSONSchema(schema, { io: "input" });
