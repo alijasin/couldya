@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
@@ -27,6 +28,8 @@ import {
 } from "../local/text.mjs";
 import pkg from "../../package.json" with { type: "json" };
 
+const portable =
+  typeof __ONLYFUNCS_PORTABLE__ !== "undefined" && __ONLYFUNCS_PORTABLE__;
 const id = schema.shape.id;
 const pin = z.string().regex(/^[a-f0-9]{64}$/);
 // Suppress the names of any unexpected fields in validation errors.
@@ -251,7 +254,7 @@ function createServer(index, enabled) {
     }),
   );
 
-  if (!enabled) return server;
+  if (portable || !enabled) return server;
 
   // A single client cannot multiply browser instances with concurrent calls.
   let busy = false;
@@ -317,14 +320,25 @@ function createServer(index, enabled) {
 }
 
 const args = process.argv.slice(2);
-if (args.length > 1 || (args.length && args[0] !== "--allow-run")) {
+if (portable && args.length === 1 && args[0] === "--config") {
+  const onlyfuncs = {
+    command: process.execPath,
+    args: [fileURLToPath(import.meta.url)],
+  };
+  console.log(JSON.stringify({ mcpServers: { onlyfuncs } }, null, 2));
+} else if (portable && args.length) {
+  process.stderr.write("Usage: onlyfuncs-mcp [--config] (read-only)\n");
+  process.exitCode = 1;
+} else if (args.length > 1 || (args.length && args[0] !== "--allow-run")) {
   process.stderr.write("Usage: node apps/mcp/server.mjs [--allow-run]\n");
   process.exitCode = 1;
 } else {
   try {
     // Hold the installed selection fixed until the host restarts this process.
     const index = loadIndex();
-    serveStdio(() => createServer(index, args[0] === "--allow-run"));
+    serveStdio(() =>
+      createServer(index, !portable && args[0] === "--allow-run"),
+    );
   } catch {
     process.stderr.write(rebuild + "\n");
     process.exitCode = 1;

@@ -85,6 +85,8 @@ Open publishing to people and agents with creator identities, provenance, automa
 
 Explore a machine-readable list of unsolved tasks for creators and agents. Start with curated public requests, a reproducible example and acceptance checks. Keep private searches and user inputs out of the list. Validate demand and repeat use before considering compensation.
 
+Later, test a bounty program. A requester specifies constraints and synthetic acceptance cases. A creator or agent submits a function. Independent checks and requester review decide acceptance. Start without funds. Define dispute handling, attribution, duplicate claims, funding and payout rules before considering real rewards. Acceptance does not grant a public listing or a reputation score.
+
 Success means outside contributors publish more useful utilities than the maintainers do.
 
 ## v3.0 — Compose workflows

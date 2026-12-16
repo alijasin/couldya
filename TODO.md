@@ -114,9 +114,11 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 
 ### Agent installation and discovery
 
-- [ ] Package a one-command local MCP setup. Test on a clean machine without a source checkout. Keep execution opt-in and explain prerequisites, permissions and removal.
+- [x] Package a one-command read-only MCP install. Test outside the checkout with an empty npm cache, no network and no browser runner. Verify search, inspection, a shareable link and rejection of execution.
+- [ ] Repeat the HTTPS install on a fresh machine and connect a first-time agent without coaching. Check Windows and Unix client paths.
 - [ ] Prepare the GitHub quick start, npm package and [official MCP Registry](https://registry.modelcontextprotocol.io/) metadata. With approval, publish to npm, register the server and verify each public route through a successful first use.
-- [ ] Create an installable agent skill for finding, checking, reusing and creating functions. Test installation from GitHub and discovery on [skills.sh](https://skills.sh/). Document installer telemetry and how to opt out.
+- [x] Bundle the [OnlyFuncs agent skill](skills/onlyfuncs/SKILL.md) and link it from discovery.
+- [ ] Test independent skill installation and consider an external skill listing after approval. Document installer telemetry and how to opt out.
 - [ ] Record the first independent user who discovers OnlyFuncs without a direct introduction and completes a task. Ask how they found it and whether they used someone else's work. Keep this separate from installs, page views and our own trials.
 
 ## v0.9 — Independent trials and launch checks
@@ -138,6 +140,11 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 - [ ] Test vocabulary with new users. Try “function” for a reusable tool and “preset” for its saved settings. Preserve existing protocol fields and URLs.
 
 ## v1.x and beyond
+
+- [ ] Prioritize the [ten distribution utility candidates](TOOLS-TODO.md) by real handoffs. Test the first one before expanding the catalog.
+- [ ] Evaluate creator profiles, attribution and reputation from reproducible checks and independent reuse. Keep promotion separate from quality.
+- [ ] Evaluate payment rails, creator compensation, costs and abuse before any paid experiment. No payment or credential collection in the current product.
+- [ ] Later, pilot request bounties with public constraints, synthetic cases and objective acceptance criteria. Separate acceptance, listing and any payment.
 
 - [ ] v2.0 experiment: expose curated unsolved tasks to agents with public acceptance examples, reuse checks and a way to propose solutions. Exclude private queries. Decide on incentives separately.
 

@@ -100,6 +100,22 @@ The web app shows malformed JSON as an error with a location when available. Sta
 
 The [local MCP server](apps/mcp/server.mjs) searches and inspects the shared catalog over standard input and output. It can prepare photo links, create unlisted functions and optionally run reviewed text tools. It runs on the machine that starts it, with no listening port or hosted execution service.
 
+### Portable install
+
+With Node.js 24 and npm, install the read-only server from OnlyFuncs. The archive includes dependencies, the reviewed catalog and the [agent guide](skills/onlyfuncs/SKILL.md). No checkout, browser or account is required. Use HTTPS and stop if certificate validation fails.
+
+```sh
+npm install --global --ignore-scripts https://onlyfuncs.com/api/v1/onlyfuncs-mcp.tgz
+```
+
+Connect your MCP client to the command `onlyfuncs-mcp` with no arguments, or run `onlyfuncs-mcp --config` to print the exact Node path and arguments for your client. On Windows PowerShell, use `npm.cmd` and `onlyfuncs-mcp.cmd` if script execution is restricted. Add the printed entry to your client and reconnect. This never edits your client configuration.
+
+Try “Prepare a JPEG link with a 175 KB limit and keep the original dimensions.” The portable server can search, inspect, prepare links and remix functions offline. It cannot run them. The connected host can see your messages. Keep private data in the browser.
+
+Reinstall and restart to refresh the snapshot. Remove the client entry and run `npm uninstall --global onlyfuncs-mcp` to uninstall. The [archive checksum](https://onlyfuncs.com/api/v1/onlyfuncs-mcp.tgz.sha256) checks download consistency. It cannot establish publisher identity. For a local build, replace the URL with `./dist/api/v1/onlyfuncs-mcp.tgz`.
+
+### Checkout and optional execution
+
 Use a reviewed checkout, Node.js 24 and `npm ci`. On Windows the runner uses Edge by default. Elsewhere install Chromium with `npx playwright install chromium`. From the project root, choose one setup command.
 
 ```sh

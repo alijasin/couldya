@@ -3,7 +3,10 @@ import { readFileSync } from "node:fs";
 import { maxText } from "@couldya/protocol/limits";
 
 const api = new URL("../../dist/api/v1/", import.meta.url);
-export const rebuild = "Missing or inconsistent artifacts. Run npm run build.";
+export const rebuild =
+  typeof __ONLYFUNCS_PORTABLE__ !== "undefined" && __ONLYFUNCS_PORTABLE__
+    ? "Missing or inconsistent artifacts. Reinstall OnlyFuncs MCP."
+    : "Missing or inconsistent artifacts. Run npm run build.";
 export class LocalError extends Error {}
 
 function read(name) {

@@ -111,6 +111,8 @@ To customize a choice, use `const { tool, hash } = editChoice(original, "layout"
 
 ## Local MCP
 
+Resolve `links.mcp` and `links.skill` against the discovery URL for the [portable server](../README.md#portable-install) and agent guide. The server bundles the current snapshot and exposes five tools over stdio. Its only supported flag is `--config`. No connection, installation or execution follows from reading discovery. Check the URL and obtain user consent before installing software. The checkout instructions below also support opt-in execution.
+
 Follow [setup](../README.md#connect-a-local-agent-with-mcp) to build the catalog and generate the client configuration. The client starts `node /absolute/path/to/apps/mcp/server.mjs` over stdio. The server reads its own checkout's `dist/api/v1/` regardless of the client's working directory. Restart it after rebuilding or updating the checkout.
 
 | Tool | Arguments | Result |

@@ -63,6 +63,8 @@ const discovery = {
   links: {
     catalog: "./catalog.json",
     tasks: "./tasks.json",
+    skill: "./SKILL.md",
+    mcp: "./onlyfuncs-mcp.tgz",
     sdk: "./sdk.js",
     schema: "./package.schema.json",
     examples: "./examples.json",
