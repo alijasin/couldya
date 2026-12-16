@@ -42,6 +42,52 @@ export const fixtures = {
         "Found more than two lists. Remove blank lines within each list.",
     },
   ],
+  "duplicate-lines": [
+    {
+      name: "Reports first-seen items before earlier repeats",
+      ...examples["duplicate-lines"],
+    },
+    {
+      name: "Counts empty lines and mixed line endings",
+      text: "\r\n A \r\n\t\rA\nA\r",
+      expected: '"A" × 3 · lines 2, 4, 5',
+    },
+    {
+      name: "Preserves case, inner spaces and Unicode composition",
+      text: " A  B\nA B\na b\né\ne\u0301\n🪴\n🪴 ",
+      expected: '"🪴" × 2 · lines 6, 7',
+    },
+    {
+      name: "Quotes special characters and treats keys as text",
+      text: '__proto__\na\t"b"\n__proto__\na\t"b"',
+      expected: '"__proto__" × 2 · lines 1, 3\n"a\\t\\"b\\"" × 2 · lines 2, 4',
+    },
+    {
+      name: "Ignores whitespace-only lines",
+      text: "\n \n\t\n\n",
+      expected: "No duplicate lines.",
+    },
+    {
+      name: "Accepts 5,000 distinct entries",
+      text: Array.from({ length: 5000 }, (_, i) => String(i)).join("\n"),
+      expected: "No duplicate lines.",
+    },
+    {
+      name: "Rejects excess entries without a partial report",
+      text: "x\n".repeat(5001),
+      expected: "Too many entries. Use at most 5,000 nonblank lines.",
+    },
+    {
+      name: "Counts original lines across a full input of mostly blanks",
+      text: "Z" + "\n".repeat(199998) + "Z",
+      expected: '"Z" × 2 · lines 1, 199999',
+    },
+    {
+      name: "Rejects excessive escaped output",
+      text: ("a" + "\u0001".repeat(34000) + "b\n").repeat(2),
+      expected: "Report too large. Use shorter entries or fewer lines.",
+    },
+  ],
   "json-minifier": [
     { name: "Public large order number example", ...examples["json-minifier"] },
     {

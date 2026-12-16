@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "duplicate-lines",
+  "name": "Find duplicate lines",
+  "version": "1.0.0",
+  "description": "Find duplicates in a roster or other lists. Show counts and line numbers. Ignore outer whitespace and blank lines. Case-sensitive. Up to 5,000 nonblank lines.",
+  "permissions": [],
+  "recipe": {
+    "kind": "script",
+    "diagnostics": [
+      {
+        "text": "Too many entries. Use at most 5,000 nonblank lines."
+      },
+      {
+        "text": "Report too large. Use shorter entries or fewer lines."
+      }
+    ],
+    "source": "// Read one span at a time so blank lines cost no storage.\nconst positions = new Map();\nconst spans = /[^\\r\\n]+|\\r\\n?|\\n/g;\nlet line = 1;\nlet entries = 0;\nlet match;\nwhile ((match = spans.exec(text))) {\n  const part = match[0];\n  if (part[0] === '\\r' || part[0] === '\\n') {\n    line++;\n    continue;\n  }\n  const item = part.trim();\n  if (!item) continue;\n  if (++entries > 5000) return 'Too many entries. Use at most 5,000 nonblank lines.';\n  const lines = positions.get(item);\n  if (lines) lines.push(line);\n  else positions.set(item, [line]);\n}\n\nconst rows = [];\nlet length = 0;\nfor (const [item, lines] of positions) {\n  if (lines.length < 2) continue;\n  const row = JSON.stringify(item) + ' × ' + lines.length + ' · lines ' + lines.join(', ');\n  length += row.length + (rows.length ? 1 : 0);\n  if (length > 200000) return 'Report too large. Use shorter entries or fewer lines.';\n  rows.push(row);\n}\nreturn rows.length ? rows.join('\\n') : 'No duplicate lines.';"
+  }
+}

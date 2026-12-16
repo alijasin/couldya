@@ -21,6 +21,7 @@ test("standalone SDK searches metadata and includes local text recipes", async (
       "TIME\tword-counter",
       ".*",
       " ",
+      "find duplicate lines",
       "split teams",
     ].map((query) => ({
       discovery: sdk
@@ -57,6 +58,7 @@ test("standalone SDK searches metadata and includes local text recipes", async (
   for (const { discovery, catalog } of found.parity)
     expect(discovery).toEqual(catalog);
   expect(found.parity[0].discovery).toEqual(["json-minifier"]);
+  expect(found.parity.at(-2)?.discovery).toEqual(["duplicate-lines"]);
   expect(found.parity.at(-1)?.discovery).toEqual(["volunteer-groups"]);
   expect(found.local).toEqual(["local-sort"]);
   expect(found.script).toEqual(["word-counter"]);

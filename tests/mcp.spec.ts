@@ -102,7 +102,7 @@ test("read-only MCP exposes metadata and checks without a browser or run permiss
   );
 });
 
-test("fresh MCP client finds, inspects and runs all three text examples offline", async () => {
+test("fresh MCP client finds, inspects and runs shared text examples offline", async () => {
   await session(true, async (client) => {
     const tools = (await client.listTools()).tools;
     expect(tools.map((t) => t.name).sort()).toEqual([
@@ -116,7 +116,12 @@ test("fresh MCP client finds, inspects and runs all three text examples offline"
     expect(tools.find((t) => t.name === "run")?.inputSchema.required).toContain(
       "manifestSha256",
     );
-    for (const query of ["minify JSON", "reading time", "shared items"]) {
+    for (const query of [
+      "minify JSON",
+      "reading time",
+      "shared items",
+      "duplicate lines",
+    ]) {
       const result = await client.callTool({
         name: "search",
         arguments: { query },

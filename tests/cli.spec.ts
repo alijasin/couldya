@@ -227,3 +227,21 @@ test("reject inconsistent SDK, manifest or evidence in a disposable build copy",
     copyFileSync(file, path(file));
   }
 });
+
+test("find duplicate roster entries via the CLI and run with a manifest pin", () => {
+  const matches: DiscoveryEntry[] = JSON.parse(
+    invoke(["list", "--query", "roster duplicates"]).out,
+  );
+  expect(matches).toHaveLength(1);
+  const [{ id, manifestSha256 }] = matches;
+  expect(
+    invoke(
+      ["run", id, "--manifest-sha256", manifestSha256],
+      "Zoë\r\nJo\r\n\r\nJo\rzoë\r Zoë ",
+    ),
+  ).toEqual({
+    code: 0,
+    err: "",
+    out: '"Zoë" × 2 · lines 1, 6\n"Jo" × 2 · lines 2, 4',
+  });
+});

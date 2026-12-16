@@ -58,6 +58,12 @@ plum
 
 Only the first list contains `pear`, only the second contains `plum`, and both contain `apple`. The [package](registry/compare-lists.couldya.json) trims each line and matches the remaining text exactly, including case and internal spaces. Repeated items appear once, in first-seen order. Shared items follow the first list's order. One or more blank lines separate the lists.
 
+## Review duplicate lines
+
+Open [Find duplicate lines](https://alijasin.github.io/couldya/tools/duplicate-lines/) and paste up to 5,000 nonblank entries, one per line. The report keeps the original positions visible without sorting or changing your list. For example, `"Mina" × 3 · lines 1, 5, 6` means you can check all three entries before deciding what to remove.
+
+The [package](registry/duplicate-lines.couldya.json) skips blank lines but counts their positions. It ignores surrounding whitespace and preserves case, internal spacing and Unicode spelling. Repeated entries appear in first-seen order with JSON quoting. Oversized reports return a diagnostic instead of partial results.
+
 ## Minify JSON
 
 Open [JSON minifier](https://alijasin.github.io/couldya/tools/json-minifier/) and paste one JSON value. The [package](registry/json-minifier.couldya.json) checks syntax, then removes only spaces, tabs and line breaks outside strings. It keeps duplicate keys in order, preserves escapes and leaves numbers such as `9007199254740993` and `12.50` exactly as written.

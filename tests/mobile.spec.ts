@@ -225,3 +225,46 @@ test("resize directly from the catalog and edit the shared settings on a second 
     await other.close();
   }
 });
+
+test("review duplicate lines offline on a phone without changing the list", async ({
+  page,
+  context,
+}) => {
+  await page.goto((process.env.COULDYA_URL ?? "/") + "#/catalog");
+  const search = page.getByRole("searchbox");
+  await expect(search).toBeVisible();
+  await context.setOffline(true);
+  await search.fill("find duplicates in my roster");
+  await page.getByRole("link", { name: /Find duplicate lines/ }).tap();
+  await page.getByRole("button", { name: /tests passed/ }).tap();
+  await expect(page.getByRole("dialog")).toContainText(
+    "Counts empty lines and mixed line endings",
+  );
+  await page.getByRole("button", { name: "Close test results" }).tap();
+  const input = page.getByLabel("Input text");
+  const output = page.getByLabel("Output");
+  const run = page.getByRole("button", { name: "Run utility" });
+  const text = "  Eve\nLee\nLee\n\nEve\neve";
+  await input.fill(text);
+  await run.tap();
+  await expect(output).toHaveValue(
+    '"Eve" × 2 · lines 1, 5\n"Lee" × 2 · lines 2, 3',
+  );
+  await expect(input).toHaveValue(text);
+  // Deliver one bulk input event without simulating thousands of line breaks.
+  await input.evaluate((el: HTMLTextAreaElement) => {
+    el.setRangeText("a\n".repeat(5001), 0, el.value.length);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await expect(input).toHaveValue("a\n".repeat(5001));
+  await expect(output).toHaveCount(0);
+  await run.tap();
+  await expect(page.getByRole("alert")).toContainText("5,000 nonblank lines");
+  await expect(output).toHaveCount(0);
+  await input.fill("Eve\neve");
+  await run.tap();
+  await expect(output).toHaveValue("No duplicate lines.");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+});

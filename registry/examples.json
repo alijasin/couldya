@@ -3,6 +3,10 @@
     "text": "pear\napple\n\napple\nplum",
     "expected": "Only in A (1)\npear\n\nOnly in B (1)\nplum\n\nIn both (1)\napple"
   },
+  "duplicate-lines": {
+    "text": "Mina\nJo\n\nJo\n Mina \nMina",
+    "expected": "\"Mina\" × 3 · lines 1, 5, 6\n\"Jo\" × 2 · lines 2, 4"
+  },
   "json-minifier": {
     "text": "{\n  \"order\": 9007199254740993,\n  \"city\": \"New York\",\n  \"price\": 12.50\n}",
     "expected": "{\"order\":9007199254740993,\"city\":\"New York\",\"price\":12.50}"
