@@ -15,6 +15,7 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 - [x] Edit choices through the SDK and web editor. Verify an offline 20-pack remix with a fresh recipient and name affected examples when replacing a choice.
 - [x] Add a public dropdown option through read-only MCP using a pinned reviewed parent. Replay the ten-group task with an offline browser recipient and synthetic names.
 - [x] Add Find duplicate lines with counts, original line numbers, nine fixtures and checks for SDK search, MCP, CLI and offline phone use.
+- [x] Make declared script warnings machine-readable in the SDK and MCP. Test JSON coordinates, quoted lookalikes, duplicate-line limits and private parser errors.
 - [ ] Add original local utilities for recurring tasks with independent cases, human examples, task keywords and agent discovery. Compare each with a direct solution. Repeat fresh-agent trials after fixes.
 
 - [ ] Start on the homepage with a task in mind. Check that a first-time visitor can find a tool, understand what stays local and tell how to create or share a variation. Record where they hesitate on phone and desktop.

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { getDiagnosticDetails } from "@couldya/sdk/diagnostics";
 const api = (process.env.COULDYA_URL ?? "/") + "api/v1/";
 
 test("the plain HTML client runs every shared text example offline", async ({
@@ -187,4 +188,44 @@ test("the standalone SDK validates inputs, isolates storage and cancels executio
     expect.stringContaining("Duplicate"),
     expect.stringContaining("v1 catalog"),
   ]);
+});
+
+test("Node and public browser SDK classify declared messages without exposing parser text", async ({
+  page,
+  request,
+}) => {
+  const tool: import("@couldya/sdk").Tool = await (
+    await request.get(api + "manifests/json-minifier.json")
+  ).json();
+  const message = "Invalid JSON. Enter one complete JSON value.";
+  const cases = [
+    { input: "[\n 1 2]", result: message },
+    { input: '["private-example",]', result: message },
+    { input: "[", result: message },
+    { input: JSON.stringify(message), result: JSON.stringify(message) },
+    { input: "{", result: message + " " },
+  ];
+  const expected = [
+    { message, syntax: "json", line: 2, column: 4 },
+    { message, syntax: "json" },
+    { message, syntax: "json", atEnd: true },
+    null,
+    null,
+  ];
+  expect(
+    cases.map(({ result, input }) => getDiagnosticDetails(tool, result, input)),
+  ).toEqual(expected);
+  await page.goto(api + "example.html");
+  const actual = await page.evaluate(
+    async ({ tool, cases }) => {
+      const sdk: typeof import("@couldya/sdk") = await import(
+        new URL("./sdk.js", location.href).href
+      );
+      return cases.map(({ result, input }) =>
+        sdk.getDiagnosticDetails(tool, result, input),
+      );
+    },
+    { tool, cases },
+  );
+  expect(actual).toEqual(expected);
 });

@@ -8,6 +8,7 @@
     ".": "./index.ts",
     "./imageRecipe": "./imageRecipe.ts",
     "./functions": "./functions.ts",
+    "./diagnostics": "./diagnostics.ts",
     "./catalog": "./catalog.ts"
   },
   "dependencies": {

@@ -120,7 +120,9 @@ Follow [setup](../README.md#connect-a-local-agent-with-mcp) to build the catalog
 | `create_function` | `package` containing a complete function manifest | Unlisted `url`, `manifestSha256`, `listed: false` and `status: "unexecuted"`. No upload or execution. |
 | `search` | Optional `query` of up to 512 characters and `mode` of `literal` (default) or `task` | Text utilities in `tools`, browser forms in `functions`, image tools in `images` and a `runEnabled` flag for text only. Omitting the query lists all. |
 | `inspect` | `id` from search | Verified manifest metadata, public `url`, execution conditions, manifest hash, `runEnabled` and `quality`. Images return `linkTool: "create_image_link"` and `runEnabled: false`. Checks apply to the inspected converter. They do not predict whether a specific image fits a cap. Forms add `listing`, a synthetic `example` and always return `runEnabled: false`. Missing or stale checks give `quality.status` of `unknown`. |
-| `run` | `id`, reviewed `manifestSha256` and `text` of up to 200,000 UTF-16 code units | Plain text and a structured result with `id`, `manifestSha256` and `text`. Check for protocol errors and `isError` first. |
+| `run` | `id`, reviewed `manifestSha256` and `text` of up to 200,000 UTF-16 code units | Plain text and a structured result with `id`, `manifestSha256` and `text`. Check for protocol errors and `isError` first, then check `structuredContent.diagnostic` before consuming `text`. |
+
+An MCP `run` can finish normally and return a declared input warning. Only an exact match adds `structuredContent.diagnostic`. Its `message` is the declared text. A JSON warning includes `syntax: "json"` and may include one-based `line` and `column` or `atEnd: true`, depending on the local parser. The parser message itself stays private. Raw text remains available in both result channels and CLI stdout. A missing diagnostic means no declared message matched. Callers still need to validate results.
 
 For a task like “make a picture 300x300”, call `search` with `{"mode":"task","query":"make a picture 300x300"}`. Inspect the returned converter. The separate `match` object gives `matchedBy`, normalized fallback terms and any recognized pixel dimensions. Confirm format and framing with the user before preparing a link. Search never sets controls or runs a utility.
 
@@ -192,6 +194,7 @@ Once the module and catalog are loaded, execution works offline. A client fetchi
 | `describeTool(tool)` | Validate a manifest and return the metadata used in discovery. The registry adds page and manifest URLs and the manifest hash. |
 | `verifyManifest(entry, json)` | Return a promise for the validated tool matching a discovery entry. Performs no network or storage operations. |
 | `packageSchema()` | Produce the structural JSON Schema. Use the parser for the final byte limit, normalization and semantic checks. |
+| `getDiagnosticDetails(tool, result, input)` | Returns the same diagnostic object as MCP or `null`. Also available from `@couldya/sdk/diagnostics` in Node without importing browser workers. |
 | `getDiagnostic(tool, result, input)` | For a text result, return the matching declared diagnostic or null. Script manifests can declare exact messages in `recipe.diagnostics` with an optional JSON syntax hint. Browser clients may append parser coordinates without quoting input. |
 | `createCatalog({version: 1, tools}, options?)` | Validate all manifests and reject duplicate shared IDs. Read-only unless given a storage provider. |
 | `catalog.list()`, `catalog.get(id)`, `catalog.isShared(id)` | Discover utilities, retrieve a manifest or check its origin. Unknown lookups throw. |

@@ -653,3 +653,48 @@ test("read-only MCP extends a reviewed dropdown for ten groups and a fresh recip
   );
   expect(new URL(page.url()).hash).toBe(hash);
 });
+
+test("MCP flags only exact script diagnostics and never echoes private invalid input", async () => {
+  await session(true, async (client) => {
+    const checked = async (id: string) => {
+      const info = await client.callTool({
+        name: "inspect",
+        arguments: { id },
+      });
+      const { manifestSha256 } = info.structuredContent as DiscoveryEntry;
+      return async (
+        text: string,
+        expected: string,
+        diagnostic?: Record<string, unknown>,
+      ) => {
+        const reply = await client.callTool({
+          name: "run",
+          arguments: { id, manifestSha256, text },
+        });
+        expect(reply.isError).toBeFalsy();
+        expect(reply.content).toEqual([{ type: "text", text: expected }]);
+        expect(reply.structuredContent).toEqual({
+          id,
+          manifestSha256,
+          text: expected,
+          ...(diagnostic && { diagnostic }),
+        });
+        expect(JSON.stringify(reply)).not.toContain(marker);
+      };
+    };
+    const minify = await checked("json-minifier");
+    const message = "Invalid JSON. Enter one complete JSON value.";
+    await minify('["' + marker + '",\n 1 2]', message, {
+      message,
+      syntax: "json",
+      line: 2,
+      column: 4,
+    });
+    await minify('["' + marker + '",]', message, { message, syntax: "json" });
+    await minify("  " + JSON.stringify(message), JSON.stringify(message));
+    const duplicates = await checked("duplicate-lines");
+    const limit = "Too many entries. Use at most 5,000 nonblank lines.";
+    await duplicates((marker + "\n").repeat(5001), limit, { message: limit });
+    await duplicates("Ada\nBea", "No duplicate lines.");
+  });
+});
