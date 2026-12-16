@@ -229,3 +229,48 @@ test("Node and public browser SDK classify declared messages without exposing pa
   );
   expect(actual).toEqual(expected);
 });
+
+test("public SDK can pretty print and minify offline without changing JSON tokens", async ({
+  page,
+  context,
+}) => {
+  await page.goto(api + "example.html");
+  const tools = await page.evaluateHandle(async () => {
+    const sdk: typeof import("@couldya/sdk") = await import(
+      new URL("./sdk.js", location.href).href
+    );
+    const catalog = sdk.createCatalog(
+      await (await fetch("./catalog.json")).json(),
+    );
+    function find(query: string) {
+      const { matches } = catalog.searchTasks({ query });
+      if (matches.length !== 1) throw Error("Expected one match for " + query);
+      return matches[0];
+    }
+    return {
+      sdk,
+      formatter: find("pretty print JSON"),
+      minifier: find("minify JSON"),
+    };
+  });
+  await context.setOffline(true);
+  const original =
+    '{"z":9007199254740993,"z":1.20e+03,"a":["\\u0061","a  b","\\"[]{}:,",{},[]]}';
+  const result = await tools.evaluate(
+    async ({ sdk, formatter, minifier }, text) => {
+      const pretty = await sdk.run(formatter, { text });
+      if (typeof pretty !== "string") throw Error("Expected formatted text");
+      return {
+        pretty,
+        again: await sdk.run(formatter, { text: pretty }),
+        compact: await sdk.run(minifier, { text: pretty }),
+      };
+    },
+    original,
+  );
+  expect(result.pretty).toContain(
+    '\n  "z": 9007199254740993,\n  "z": 1.20e+03,',
+  );
+  expect(result.again).toBe(result.pretty);
+  expect(result.compact).toBe(original);
+});

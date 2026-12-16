@@ -118,6 +118,7 @@ test("fresh MCP client finds, inspects and runs shared text examples offline", a
     );
     for (const query of [
       "minify JSON",
+      "pretty print JSON",
       "reading time",
       "shared items",
       "duplicate lines",
@@ -705,6 +706,8 @@ test("MCP flags only exact script diagnostics and never echoes private invalid i
     });
     await minify('["' + marker + '",]', message, { message, syntax: "json" });
     await minify("  " + JSON.stringify(message), JSON.stringify(message));
+    const format = await checked("json-formatter");
+    await format('["' + marker + '",]', message, { message, syntax: "json" });
     const csv = await checked("csv-to-json");
     const uneven =
       "Uneven CSV rows. Give every row the same number of fields, including empty cells.";

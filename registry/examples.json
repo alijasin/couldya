@@ -11,6 +11,10 @@
     "text": "Mina\nJo\n\nJo\n Mina \nMina",
     "expected": "\"Mina\" × 3 · lines 1, 5, 6\n\"Jo\" × 2 · lines 2, 4"
   },
+  "json-formatter": {
+    "text": "{\"order\":9007199254740993,\"items\":[\"green tea\",\"rice\"],\"price\":12.50}",
+    "expected": "{\n  \"order\": 9007199254740993,\n  \"items\": [\n    \"green tea\",\n    \"rice\"\n  ],\n  \"price\": 12.50\n}"
+  },
   "json-minifier": {
     "text": "{\n  \"order\": 9007199254740993,\n  \"city\": \"New York\",\n  \"price\": 12.50\n}",
     "expected": "{\"order\":9007199254740993,\"city\":\"New York\",\"price\":12.50}"

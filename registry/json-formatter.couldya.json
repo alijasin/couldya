@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "json-formatter",
+  "name": "JSON formatter",
+  "version": "1.0.0",
+  "description": "Pretty print JSON with two-space indentation. Format one value for review while keeping duplicate keys, order, escapes and exact number spelling.",
+  "permissions": [],
+  "recipe": {
+    "kind": "script",
+    "diagnostics": [
+      {
+        "text": "Invalid JSON. Enter one complete JSON value.",
+        "syntax": "json"
+      },
+      {
+        "text": "Formatted JSON exceeds 200,000 characters. Use a smaller or less nested value."
+      }
+    ],
+    "source": "// Validate once. Formatting the original tokens keeps duplicate keys and number spelling.\ntry {\n  JSON.parse(text);\n} catch (error) {\n  if (!(error instanceof SyntaxError)) throw error;\n  return 'Invalid JSON. Enter one complete JSON value.';\n}\n\nlet depth = 0;\nlet i = 0;\nconst chunks = [];\nlet buffer = '';\nlet size = 0;\nfunction skipSpace() {\n  while (i < text.length && ' \\t\\r\\n'.includes(text[i])) i++;\n}\nfunction indent() {\n  return '\\n' + '  '.repeat(depth);\n}\n\nskipSpace();\nwhile (i < text.length) {\n  const start = i;\n  const ch = text[i++];\n  let piece;\n  if (ch === '[' || ch === '{') {\n    skipSpace();\n    if (text[i] === ']' || text[i] === '}') {\n      piece = ch + text[i++];\n    } else {\n      depth++;\n      piece = ch + indent();\n    }\n  } else if (ch === ']' || ch === '}') {\n    depth--;\n    piece = indent() + ch;\n  } else if (ch === ',') {\n    piece = ',' + indent();\n  } else if (ch === ':') {\n    piece = ': ';\n  } else {\n    if (ch === '\"') {\n      while (i < text.length) {\n        const c = text[i++];\n        if (c === '\\\\') i++;\n        else if (c === '\"') break;\n      }\n    } else {\n      while (i < text.length && !' \\t\\r\\n,]}'.includes(text[i])) i++;\n    }\n    piece = text.slice(start, i);\n  }\n  size += piece.length;\n  if (size > 200000) return 'Formatted JSON exceeds 200,000 characters. Use a smaller or less nested value.';\n  buffer += piece;\n  if (buffer.length >= 2048) {\n    chunks.push(buffer);\n    buffer = '';\n  }\n  skipSpace();\n}\nchunks.push(buffer);\nreturn chunks.join('');"
+  }
+}

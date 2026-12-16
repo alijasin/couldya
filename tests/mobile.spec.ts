@@ -305,3 +305,43 @@ test("convert CSV to JSON offline on a phone and recover from malformed rows", a
     360,
   );
 });
+
+test("format JSON offline on a phone and recover from syntax and size diagnostics", async ({
+  page,
+  context,
+}) => {
+  await page.goto((process.env.COULDYA_URL ?? "/") + "#/catalog");
+  const search = page.getByRole("searchbox");
+  await expect(search).toBeVisible();
+  await context.setOffline(true);
+  await search.fill("format JSON");
+  await page.getByRole("link", { name: /JSON formatter/ }).tap();
+  const input = page.getByLabel("Input text");
+  const output = page.getByLabel("Output");
+  const run = page.getByRole("button", { name: "Run utility" });
+  await input.fill('{"a":1,"a":2}');
+  await run.tap();
+  await expect(output).toHaveValue('{\n  "a": 1,\n  "a": 2\n}');
+  for (const [text, reason] of [
+    ['[\n "private" 123]', "line 2, column"],
+    [
+      "[".repeat(32) + "0,".repeat(3200) + "1" + "]".repeat(32),
+      "Formatted JSON exceeds",
+    ],
+  ]) {
+    await input.fill(text);
+    await expect(output).toHaveCount(0);
+    await run.tap();
+    await expect(page.getByRole("alert")).toContainText(reason);
+    await expect(page.getByRole("alert")).not.toContainText("private");
+    await expect(page.getByRole("button", { name: "Copy output" })).toHaveCount(
+      0,
+    );
+  }
+  await input.fill('[ {}, "  ok  " ]');
+  await run.tap();
+  await expect(output).toHaveValue('[\n  {},\n  "  ok  "\n]');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+});

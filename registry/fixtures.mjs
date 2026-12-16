@@ -157,6 +157,58 @@ export const fixtures = {
       expected: "Report too large. Use shorter entries or fewer lines.",
     },
   ],
+  "json-formatter": [
+    {
+      name: "Public order with nested items and a large ID",
+      ...examples["json-formatter"],
+    },
+    {
+      name: "Keeps repeated numeric keys, negative zero and exponents",
+      text: '{"9":-0,"2":6.02E+023,"9":1e999}',
+      expected: '{\n  "9": -0,\n  "2": 6.02E+023,\n  "9": 1e999\n}',
+    },
+    {
+      name: "Preserves string punctuation, escaped quotes, spaces and Unicode",
+      text: ' ["a \\" b","end\\\\","\\u0020\\t\\n\\/","🍐  {,}:[]"] ',
+      expected:
+        '[\n  "a \\" b",\n  "end\\\\",\n  "\\u0020\\t\\n\\/",\n  "🍐  {,}:[]"\n]',
+    },
+    {
+      name: "Compacts empty containers and formats adjacent values",
+      text: '\t[ { \n }, [\r\n ],true,false,null,{"a":[ ]} ]',
+      expected:
+        '[\n  {},\n  [],\n  true,\n  false,\n  null,\n  {\n    "a": []\n  }\n]',
+    },
+    {
+      name: "Leaves a top-level scalar intact",
+      text: " \r\n-12.00E-02\t",
+      expected: "-12.00E-02",
+    },
+    { name: "Rejects multiple values", text: "1 2", expected: invalidJSON },
+    {
+      name: "Rejects a trailing comma without quoting the input",
+      text: '{"private":1,}',
+      expected: invalidJSON,
+    },
+    { name: "Rejects blank input", text: "\t\n ", expected: invalidJSON },
+    {
+      name: "Accepts exactly 200,000 output units",
+      text: '["' + "x".repeat(199992) + '"]',
+      expected: '[\n  "' + "x".repeat(199992) + '"\n]',
+    },
+    {
+      name: "Refuses one extra output unit without a partial result",
+      text: '["' + "x".repeat(199993) + '"]',
+      expected:
+        "Formatted JSON exceeds 200,000 characters. Use a smaller or less nested value.",
+    },
+    {
+      name: "Bounds indentation expansion",
+      text: "[".repeat(32) + "0,".repeat(3200) + "1" + "]".repeat(32),
+      expected:
+        "Formatted JSON exceeds 200,000 characters. Use a smaller or less nested value.",
+    },
+  ],
   "json-minifier": [
     { name: "Public large order number example", ...examples["json-minifier"] },
     {

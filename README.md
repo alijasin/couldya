@@ -70,6 +70,10 @@ Paste comma-separated text into [CSV to JSON](https://alijasin.github.io/couldya
 
 The [converter](registry/csv-to-json.couldya.json) accepts quoted commas, multiline cells and doubled quotes. Each row needs the same number of cells. Include the final comma if the last cell is empty. The limit is 10,000 cells, including headers.
 
+## Format JSON for review
+
+Paste one JSON value into [JSON formatter](https://alijasin.github.io/couldya/tools/json-formatter/). It uses two spaces per level and keeps empty arrays and objects compact. Repeated keys remain visible, and numbers such as `1.20e+03` and `9007199254740993` keep their original spelling. Formatting changes only whitespace outside strings. If indentation would push the result above 200,000 UTF-16 code units, the tool reports the limit and returns no partial output.
+
 ## Minify JSON
 
 Open [JSON minifier](https://alijasin.github.io/couldya/tools/json-minifier/) and paste one JSON value. The [package](registry/json-minifier.couldya.json) checks syntax, then removes only spaces, tabs and line breaks outside strings. It keeps duplicate keys in order, preserves escapes and leaves numbers such as `9007199254740993` and `12.50` exactly as written.
