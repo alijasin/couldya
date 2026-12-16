@@ -31,6 +31,7 @@ export async function checkFunction(
     checks.push({ name: test.name, passed: actual === test.expected });
   }
   return {
+    scope: "local" as const,
     manifestSha256: digest,
     runnerBuild,
     origin: cases === undefined ? "package" : "caller",

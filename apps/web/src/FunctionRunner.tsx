@@ -270,11 +270,16 @@ export function FunctionRunner({ tool, listing }: Props) {
         Check examples
       </button>
       {report && (
-        <div role="status">
+        <div role="status" className="local-checks">
+          <h3>Author examples on this device</h3>
           <strong>
             {report.checks.filter((c) => c.passed).length} of{" "}
             {report.checks.length} matched
           </strong>
+          <p>
+            These results apply only to this run. They don’t change the
+            published checks.
+          </p>
           {report.checks.map((c, i) => (
             <p key={i}>
               {c.name} · {c.passed ? "Match" : "Mismatch"}

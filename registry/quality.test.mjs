@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import test from "node:test";
 import { openOfflineBrowser } from "../scripts/offline-browser.mjs";
-import { reportSchema } from "@couldya/protocol";
+import { functionCheckLabels, reportSchema } from "@couldya/protocol";
 import { fixtures } from "./fixtures.mjs";
 
 import reviews from "./reviews.json" with { type: "json" };
@@ -25,7 +25,7 @@ test(
     const { browser, page, channel } = await openOfflineBrowser(sdk);
     t.after(() => browser.close());
     const evidence = await page.evaluate(
-      async ({ registry, fixtures, reviews }) => {
+      async ({ registry, fixtures, reviews, functionCheckLabels }) => {
         const sdk = await import("/sdk.js");
         const catalog = sdk.createCatalog(registry);
         const results = [];
@@ -85,7 +85,7 @@ test(
               if (!passed)
                 throw Error(id + " failed a " + report.origin + " check");
               checks.push({
-                name: (cases ? "Review · " : "Author · ") + name,
+                name: functionCheckLabels[cases ? "review" : "author"] + name,
                 passed,
               });
             }
@@ -94,7 +94,7 @@ test(
         }
         return { results, runnerBuild: sdk.runnerBuild };
       },
-      { registry, fixtures, reviews },
+      { registry, fixtures, reviews, functionCheckLabels },
     );
     assert.deepEqual(
       evidence.results.map((r) => r.id).sort(),

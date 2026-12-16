@@ -9,6 +9,11 @@ import {
 import type { createCatalog, Tool } from "@couldya/sdk";
 import evidence from "@couldya/registry/quality";
 
+const groupTitles = {
+  author: "Author examples",
+  review: "Independent review cases",
+  build: "Build checks",
+};
 type Catalog = ReturnType<typeof createCatalog>;
 type Result = Awaited<ReturnType<Catalog["quality"]>>;
 
@@ -65,8 +70,10 @@ function Report({
     result === undefined
       ? "Checking results…"
       : result
-        ? `${count} ${count === 1 ? "test" : "tests"} passed`
-        : "Test results unknown";
+        ? `${count} build ${count === 1 ? "test" : "tests"} passed`
+        : unlisted
+          ? "Unlisted · No build report"
+          : "No matching build report";
 
   return (
     <>
@@ -100,14 +107,21 @@ function Report({
         <h3 aria-live="polite">{status}</h3>
         {result ? (
           <>
-            <ul>
-              {result.checks.map((check, index) => (
-                <li key={index}>
-                  <CircleCheck aria-label="Passed" size={18} />
-                  {check.name}
-                </li>
-              ))}
-            </ul>
+            {result.groups.map(({ origin, names }) => (
+              <section key={origin}>
+                <h3>
+                  {groupTitles[origin]} · {names.length}
+                </h3>
+                <ul>
+                  {names.map((name, index) => (
+                    <li key={index}>
+                      <CircleCheck aria-label="Passed" size={18} />
+                      {name}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
             <p>
               Couldya ran these examples in {result.browser} during the build.
               They cover only the cases listed here and don’t establish
@@ -128,8 +142,9 @@ function Report({
         ) : (
           result === null && (
             <p>
-              Couldya has no matching build results for this package and runner.
-              A valid package can still have unknown test results.
+              {unlisted
+                ? "This function is unlisted. You can check the author’s examples on this device. Those results stay local and do not create a published report."
+                : "Couldya has no matching build results for this exact package and runner. A changed package or missing report can cause this. No failure was recorded here."}
             </p>
           )
         )}

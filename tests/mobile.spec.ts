@@ -167,7 +167,7 @@ test("resize directly from the catalog and edit the shared settings on a second 
   await expect(mode).toHaveValue("pad");
   await cap.fill("60");
   await expect(
-    page.getByRole("button", { name: "Test results unknown" }),
+    page.getByRole("button", { name: "No matching build report" }),
   ).toBeVisible();
   const shared = await link.inputValue();
   expect(shared).toBe(page.url());

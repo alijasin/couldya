@@ -371,6 +371,17 @@ test("agents can find reviewed forms and hand off a public URL, even with text r
         quality: {
           status: "passed",
           manifestSha256,
+          scope: "build",
+          groups: [
+            {
+              origin: "author",
+              names: expect.arrayContaining(["Exact fit with waste"]),
+            },
+            {
+              origin: "review",
+              names: ["Exact decimal fit", "Just beyond a full box"],
+            },
+          ],
           checks: expect.arrayContaining([
             { name: expect.stringMatching(/^Author/), passed: true },
             { name: expect.stringMatching(/^Review/), passed: true },

@@ -557,6 +557,21 @@ dialog p {
   overscroll-behavior: contain;
   overflow-wrap: anywhere;
 }
+.local-checks {
+  border-left: 3px solid #335fa2;
+  padding: 14px 16px;
+  background: #f2f6fd;
+  overflow-wrap: anywhere;
+}
+.local-checks h3 {
+  margin-bottom: 6px;
+}
+.local-checks summary {
+  padding-top: 12px;
+}
+.scorecard section {
+  margin-top: 20px;
+}
 .scorecard ul {
   padding: 0;
   list-style: none;

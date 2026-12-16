@@ -317,6 +317,12 @@ export function discoveryEntry(tool: Tool, manifestSha256: string) {
 }
 export type DiscoveryEntry = ReturnType<typeof discoveryEntry>;
 
+// V1 reports use a strict {name, passed} shape. Keep the existing wire labels.
+export const functionCheckLabels = {
+  author: "Author · ",
+  review: "Review · ",
+} as const;
+
 export const reportSchema = z.strictObject({
   version: z.literal(1),
   runnerBuild: digest,

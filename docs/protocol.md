@@ -101,7 +101,7 @@ const independent = await checkFunction(tool, [
 const answer = await run(tool, { values: { items: 17, capacity: 8 } });
 ```
 
-`checkFunction(tool, cases?, {signal}?)` snapshots and validates the cases before execution. It reports package or caller origin, manifest SHA-256, runner build and exact matches by name. A mismatch returns false. A worker error or cancellation rejects the call. These results never become shared catalog evidence.
+`checkFunction(tool, cases?, {signal}?)` snapshots and validates the cases before execution. It reports `scope: "local"`, package or caller origin, manifest SHA-256, runner build and exact matches by name. A mismatch returns false. A worker error or cancellation rejects the call. These results never become shared catalog evidence.
 
 `createFunction` returns the normalized tool and a `#/function/v1/` fragment containing its UTF-8 JSON encoded as unpadded base64url. Resolve against the application root. The fragment is readable by anyone who receives it and may remain in history. Keep personal information out of package definitions. The generated link excludes runtime inputs and independent checks. Opening a link only renders the package. Review it before running or saving locally.
 
@@ -217,7 +217,11 @@ const result = await catalog.quality(catalog.get("word-counter"), evidence);
 console.log(result?.checks ?? "No matching evidence");
 ```
 
-Use the manifest from the catalog. A match includes the browser version, named checks, tool ID, version and three SHA-256 digests.
+Use the manifest from the catalog. The SDK and MCP `inspect` label matching results with `scope: "build"`. They keep the ordered `checks` array and add `groups`, each with an `origin` and a list of case `names`. For reviewed functions, `author` identifies examples packaged with the function and `review` identifies separate inputs supplied by a maintainer. The v1 report stays unchanged. The SDK splits only a complete sequence of labeled checks whose author names match the manifest in order. Other reports use a single `build` group.
+
+A local example run does not update a published report. An unlisted link can pass all its author's examples without having a published report. Compare the manifest and runner before comparing results.
+
+A match includes the browser version, named checks, tool ID, version and three SHA-256 digests.
 
 - `manifestSha256` hashes UTF-8 bytes of `JSON.stringify(validateTool(tool))`, including the normalized script source and metadata. The SDK exports `manifestSha256(tool)` for inspection.
 - `runnerBuild` identifies the engine, protocol and SDK sources, lockfile and Vite configs in both builds.

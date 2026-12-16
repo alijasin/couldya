@@ -53,6 +53,16 @@ test("phone edits, checks and shares a portable function without sharing the for
   await expect(page.getByText("Output differs")).toBeVisible();
   await page.getByRole("button", { name: "Check examples" }).click();
   await expect(page.getByText("2 of 2 matched")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Author examples on this device" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Unlisted · No build report" })
+    .click();
+  const report = page.getByRole("dialog", { name: "Couldya test results" });
+  await expect(report).toContainText("results stay local");
+  await expect(report.getByRole("listitem")).toHaveCount(0);
+  await report.getByRole("button", { name: "Close test results" }).click();
   await expect(page.getByLabel("Project name")).toHaveValue(secret);
   await page.getByRole("button", { name: "Copy function link" }).click();
   const url = await page.getByLabel("Function link").inputValue();
@@ -127,7 +137,7 @@ test("shared function is inert until explicit run and treats input, labels and o
   await expect(page.getByLabel(html)).toBeVisible();
   await expect(page.locator("b")).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Test results unknown" }),
+    page.getByRole("button", { name: "Unlisted · No build report" }),
   ).toBeVisible();
   expect(workers).toBe(0);
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
@@ -203,6 +213,7 @@ test("standalone SDK checks independent fixtures with exact provenance and enfor
     { hash: starter.hash, secret },
   );
   expect(result.report).toMatchObject({
+    scope: "local",
     origin: "caller",
     manifestSha256: await manifestSha256(starter.tool),
     runnerBuild: result.runner,
@@ -232,7 +243,7 @@ test("listing opt-in stays separate from unlisted previews, form values and edit
   await page.goto(site + "tools/" + id + "/");
   await expect(page.getByText(/By Couldya agent trial/)).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "5 tests passed" }),
+    page.getByRole("button", { name: "5 build tests passed" }),
   ).toBeVisible();
   await page.getByLabel(/Volunteer names/).fill(secret);
   const requests: string[] = [];
@@ -260,7 +271,7 @@ test("listing opt-in stays separate from unlisted previews, form values and edit
     "https://github.com/alijasin/couldya/blob/master/CONTRIBUTING.md",
   );
   await expect(
-    page.getByRole("button", { name: "Test results unknown" }),
+    page.getByRole("button", { name: "Unlisted · No build report" }),
   ).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     360,
@@ -274,7 +285,7 @@ test("listing opt-in stays separate from unlisted previews, form values and edit
   );
   await expect(page.getByText(/Unreviewed function/)).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Test results unknown" }),
+    page.getByRole("button", { name: "Unlisted · No build report" }),
   ).toBeVisible();
   await expect(page.getByLabel(/Volunteer names/)).toHaveValue("");
   expect(requests).toEqual([]);

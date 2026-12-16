@@ -1,5 +1,6 @@
 import {
   discoveryEntry,
+  functionCheckLabels,
   imageDimensions,
   listingSchema,
   type Listing,
@@ -182,6 +183,33 @@ export function searchTasks<T extends Searchable>(
     : none;
 }
 
+// Only split a complete recognized sequence. Author names themselves can
+// contain arbitrary text, including a review label. Older reports still work.
+function buildGroups(tool: Tool, checks: { name: string }[]) {
+  const names = checks.map((c) => c.name);
+  const unsplit = [{ origin: "build" as const, names }];
+  if (tool.recipe.kind !== "function") return unsplit;
+  const { author, review } = functionCheckLabels;
+  const examples = tool.recipe.examples.map((e) => e.name);
+  const reviewed = names.slice(examples.length);
+  if (
+    !examples.every((name, i) => names[i] === author + name) ||
+    !reviewed.length ||
+    reviewed.length > 5 ||
+    !reviewed.every(
+      (name) => name.startsWith(review) && name.length > review.length,
+    )
+  )
+    return unsplit;
+  return [
+    { origin: "author" as const, names: examples },
+    {
+      origin: "review" as const,
+      names: reviewed.map((name) => name.slice(review.length)),
+    },
+  ];
+}
+
 /** Match verified manifest evidence against an independently supplied build. */
 export async function qualityForBuild(
   tool: Tool,
@@ -197,16 +225,21 @@ export async function qualityForBuild(
     parsed.data.sdkSha256 !== sdkSha256
   )
     return null;
-  const matches = parsed.data.results.filter((entry) => entry.id === tool.id);
+  const snapshot = validateTool(tool);
+  const matches = parsed.data.results.filter(
+    (entry) => entry.id === snapshot.id,
+  );
   const result = matches[0];
   if (
     matches.length !== 1 ||
-    result.version !== tool.version ||
-    result.manifestSha256 !== (await manifestSha256(tool))
+    result.version !== snapshot.version ||
+    result.manifestSha256 !== (await manifestSha256(snapshot))
   )
     return null;
   return {
     ...result,
+    scope: "build" as const,
+    groups: buildGroups(snapshot, result.checks),
     browser: parsed.data.browser,
     runnerBuild: parsed.data.runnerBuild,
     sdkSha256: parsed.data.sdkSha256,

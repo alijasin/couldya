@@ -8,6 +8,34 @@ test.describe("phone scorecards", () => {
     hasTouch: true,
     viewport: { width: 360, height: 800 },
   });
+  test("published checks stay separate from local examples on a phone", async ({
+    page,
+    context,
+  }) => {
+    await page.goto(site + "tools/volunteer-groups/");
+    const trigger = page.getByRole("button", { name: "5 build tests passed" });
+    await expect(trigger).toBeVisible();
+    await context.setOffline(true);
+    await page.getByRole("button", { name: "Check examples" }).tap();
+    await expect(page.getByText("3 of 3 matched")).toBeVisible();
+    await trigger.tap();
+    const dialog = page.getByRole("dialog", { name: "Couldya test results" });
+    await expect(
+      dialog.getByRole("heading", { name: "Author examples · 3" }),
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole("heading", { name: "Independent review cases · 2" }),
+    ).toBeVisible();
+    await expect(dialog.getByRole("listitem")).toHaveCount(5);
+    expect(
+      await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+    await dialog.getByRole("button", { name: "Close test results" }).tap();
+    await page.getByLabel(/Volunteer names/).fill("Alice");
+    await expect(page.getByText("3 of 3 matched")).toHaveCount(0);
+    await expect(trigger).toBeVisible();
+  });
+
   test("opens versioned evidence offline and switches to the correct report", async ({
     page,
     context,
@@ -28,7 +56,7 @@ test.describe("phone scorecards", () => {
       }
       const entry = report.results.find((r) => r.id === id)!;
       await expect(trigger).toContainText(
-        entry.checks.length + " tests passed",
+        entry.checks.length + " build tests passed",
       );
       await trigger.tap();
       await expect(dialog).toContainText("v" + entry.version);
@@ -80,7 +108,9 @@ test("changed drafts and local copies do not inherit platform test results", asy
     ...original,
     recipe: { kind: "script", source: "return text;" },
   });
-  const unknown = page.getByRole("button", { name: "Test results unknown" });
+  const unknown = page.getByRole("button", {
+    name: "No matching build report",
+  });
   await unknown.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("no matching build results");
