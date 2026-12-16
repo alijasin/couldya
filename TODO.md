@@ -21,7 +21,7 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 - [x] Format JSON for review with exact token preservation. Check expansion limits, offline mobile correction, MCP discovery and an SDK round trip through the minifier.
 - [x] Recognize natural requests to format or compact JSON in task mode. Check literal priority, unsupported constraints, mobile keyboard selection and MCP match explanations.
 - [x] Find duplicate JSON keys before parsing discards values. Verify scoped, decoded names, position-only reports, the key limit, SDK and MCP discovery and offline mobile correction.
-- [ ] Give Compare lists declared diagnostics for missing or extra separators. Check correction on mobile and structured agent feedback while preserving raw output.
+- [x] Give Compare lists declared diagnostics for missing or extra separators. Check correction on mobile and structured agent feedback while preserving raw output.
 - [ ] Add original local utilities for recurring tasks with independent cases, human examples, task keywords and agent discovery. Compare each with a direct solution. Repeat fresh-agent trials after fixes.
 
 - [ ] Start on the homepage with a task in mind. Check that a first-time visitor can find a tool, understand what stays local and tell how to create or share a variation. Record where they hesitate on phone and desktop.

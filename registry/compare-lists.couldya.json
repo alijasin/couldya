@@ -2,11 +2,19 @@
   "schema": 1,
   "id": "compare-lists",
   "name": "Compare lists",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Paste two lists, one item per line, with a blank line between them. See unique and shared items. Matches are case-sensitive after trimming spaces.",
   "permissions": [],
   "recipe": {
     "kind": "script",
+    "diagnostics": [
+      {
+        "text": "Enter two nonempty lists, one item per line, with a blank line between the lists."
+      },
+      {
+        "text": "Found more than two lists. Remove blank lines within each list."
+      }
+    ],
     "source": "const a = new Set();\nconst b = new Set();\nlet current = a;\nlet gap = false;\nfor (const line of text.trim().split(/\\r\\n?|\\n/)) {\n  const item = line.trim();\n  if (!item) {\n    gap = true;\n    continue;\n  }\n  if (gap) {\n    if (current === b) return 'Found more than two lists. Remove blank lines within each list.';\n    current = b;\n    gap = false;\n  }\n  current.add(item);\n}\nif (!b.size) return 'Enter two nonempty lists, one item per line, with a blank line between the lists.';\n\nconst onlyA = [];\nconst onlyB = [];\nconst shared = [];\nfor (const item of a) {\n  if (b.has(item)) shared.push(item);\n  else onlyA.push(item);\n}\nfor (const item of b) {\n  if (!a.has(item)) onlyB.push(item);\n}\n\nfunction section(label, items) {\n  return [label + ' (' + items.length + ')', ...items].join('\\n');\n}\nreturn [\n  section('Only in A', onlyA),\n  section('Only in B', onlyB),\n  section('In both', shared)\n].join('\\n\\n');"
   }
 }

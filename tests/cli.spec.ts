@@ -57,6 +57,16 @@ test("select a shared text utility from JSON and pipe UTF-8 through the CLI", ()
   });
 });
 
+test("Compare lists preserves plain CLI diagnostics without echoing input", () => {
+  expect(invoke(["run", "compare-lists"], "private-example\n\nb\n\nc")).toEqual(
+    {
+      code: 0,
+      out: "Found more than two lists. Remove blank lines within each list.",
+      err: "",
+    },
+  );
+});
+
 test("a pinned JSON minifier preserves tokens at the input limit and reports malformed JSON", () => {
   const matches: DiscoveryEntry[] = JSON.parse(
     invoke(["list", "--query", "minify json"]).out,

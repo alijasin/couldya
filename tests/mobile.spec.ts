@@ -6,7 +6,7 @@ test.use({
   viewport: { width: 360, height: 800 },
 });
 
-test("compare lists offline on a phone and correct a missing separator", async ({
+test("compare lists offline on a phone and correct separator errors", async ({
   page,
   context,
 }) => {
@@ -17,16 +17,27 @@ test("compare lists offline on a phone and correct a missing separator", async (
   await link.tap();
   await page.getByRole("button", { name: /tests passed/ }).tap();
   const report = page.getByRole("dialog");
-  await expect(report).toContainText("v1.0.0");
+  await expect(report).toContainText("v1.0.1");
   await expect(report).toContainText("Preserves case and internal spaces");
   await report.getByRole("button", { name: "Close test results" }).tap();
   const input = page.getByLabel("Input text");
   const run = page.getByRole("button", { name: "Run utility" });
   const output = page.getByLabel("Output");
-  await input.fill("a\nb\nc");
-  await run.tap();
-  await expect(output).toHaveValue(/blank line between the lists/);
+  const warning = page.getByRole("alert");
+  for (const [text, message] of [
+    ["private-example\nb", "blank line between the lists"],
+    ["private-example\n\nb\n\nc", "Found more than two lists"],
+  ]) {
+    await input.fill(text);
+    await expect(warning).toHaveCount(0);
+    await run.tap();
+    await expect(warning).toContainText(message);
+    await expect(warning).not.toContainText("private-example");
+    await expect(input).toHaveValue(text);
+    await expect(output).toHaveCount(0);
+  }
   await input.fill("a\nb\na\n\nb\nc");
+  await expect(warning).toHaveCount(0);
   await expect(output).toHaveCount(0);
   await run.tap();
   await expect(output).toHaveValue(

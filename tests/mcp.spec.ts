@@ -711,6 +711,18 @@ test("MCP flags only exact script diagnostics and never echoes private invalid i
         expect(JSON.stringify(reply)).not.toContain(marker);
       };
     };
+    const compare = await checked("compare-lists");
+    const missing =
+      "Enter two nonempty lists, one item per line, with a blank line between the lists.";
+    const extra =
+      "Found more than two lists. Remove blank lines within each list.";
+    await compare(marker + "\nb", missing, { message: missing });
+    await compare(marker + "\nb\n\nc\n\nd", extra, { message: extra });
+    // A warning used as an ordinary list item must still produce a comparison.
+    await compare(
+      missing + "\n\n" + missing,
+      "Only in A (0)\n\nOnly in B (0)\n\nIn both (1)\n" + missing,
+    );
     const minify = await checked("json-minifier");
     const message = "Invalid JSON. Enter one complete JSON value.";
     await minify('["' + marker + '",\n 1 2]', message, {
