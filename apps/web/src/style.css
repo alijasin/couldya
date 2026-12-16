@@ -1060,8 +1060,21 @@ input[type="range"] {
   }
 }
 
+.choice-editor,
+.choice-editor label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.choice-editor input,
+.choice-editor select {
+  font-size: 16px;
+  min-width: 0;
+}
 .function-links {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .function-editor .unreviewed {

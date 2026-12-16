@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createFunction, parseFunction } from "@couldya/sdk/functions";
+import {
+  createFunction,
+  editChoice,
+  parseFunction,
+} from "@couldya/sdk/functions";
 import { describeTool, validateValues, parsePackage } from "@couldya/protocol";
 import { manifestSha256 } from "@couldya/sdk/catalog";
 
@@ -103,4 +107,44 @@ test("form values require exact primitive types, bounds, choices and own keys", 
       other: "b".repeat(60000),
     }),
   );
+});
+
+test("choice edits validate the whole package without mutating the parent or rewriting examples", () => {
+  const original = make({});
+  const added = editChoice(original.tool, "layout", " 20 ");
+  assert.deepEqual(added.tool.recipe.fields[2].options, [
+    "8",
+    "12",
+    "24",
+    "30",
+    "20",
+  ]);
+  assert.deepEqual(added.tool.recipe.examples, examples);
+  assert.deepEqual(parseFunction(original.hash), original.tool);
+  assert.deepEqual(parseFunction(added.hash), added.tool);
+  assert.notEqual(added.hash, original.hash);
+  assert.deepEqual(
+    editChoice(base, "layout", "20", "12").tool.recipe.fields[2].options,
+    ["8", "20", "24", "30"],
+  );
+  assert.throws(
+    () => editChoice(base, "layout", "20", "24"),
+    /#1 .*Partial sheet/,
+  );
+  assert.throws(() => editChoice(base, "layout", "20", "99"), /existing/);
+  assert.throws(() => editChoice(base, "count", "20"), /field/);
+  assert.throws(() => editChoice(base, "layout", " 12 "), /exists/);
+  for (const bad of [" ", "a".repeat(65), "bad\noption"])
+    assert.throws(() => editChoice(base, "layout", bad));
+  const invalid = structuredClone(base);
+  invalid.recipe.fields[2].options[2] = "20";
+  assert.throws(
+    () => parsePackage(JSON.stringify(invalid)),
+    /#1 .*Partial sheet.*layout/,
+  );
+  const full = structuredClone(base);
+  full.recipe.fields[2].options.push(
+    ...Array.from({ length: 12 }, (_, i) => "size" + i),
+  );
+  assert.throws(() => editChoice(full, "layout", "20"), /16 options/);
 });

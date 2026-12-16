@@ -3,6 +3,7 @@ import { Copy, Play, FlaskConical } from "lucide-react";
 import {
   checkFunction,
   createFunction,
+  editChoice,
   isFunction,
   parsePackage,
   run,
@@ -309,7 +310,13 @@ export function FunctionActions({
 }: Props & { home: URL; parent?: Listing; edit: (t: FunctionTool) => void }) {
   const initial = JSON.stringify(tool, null, 2);
   const [raw, setRaw] = useState(initial);
-  const dirty = raw !== initial;
+  const choices = tool.recipe.fields.filter((f) => f.type === "choice");
+  const [fieldKey, setFieldKey] = useState(choices[0]?.key);
+  const field = choices.find((f) => f.key === fieldKey);
+  const [option, setOption] = useState("");
+  const [replace, setReplace] = useState("");
+  const [choiceError, setChoiceError] = useState("");
+  const dirty = raw !== initial || option !== "";
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
   const [share, setShare] = useState("");
@@ -430,15 +437,124 @@ export function FunctionActions({
           </small>
         </details>
       )}
+      {field && (
+        <details className="function-source" id="choice-editor">
+          <summary>Edit choices</summary>
+          {raw !== initial ? (
+            <p>Preview or undo the package edits first.</p>
+          ) : (
+            <>
+              <p>
+                Options are visible to everyone with the new link. Use public
+                values only. The code stays the same, so test the new option
+                before sharing.
+              </p>
+              <form
+                className="choice-editor"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  try {
+                    const next = editChoice(
+                      tool,
+                      field.key,
+                      option,
+                      replace || undefined,
+                    );
+                    edit(next.tool);
+                  } catch (err) {
+                    setChoiceError(message(err));
+                  }
+                }}
+              >
+                {choices.length > 1 && (
+                  <label>
+                    Choice field
+                    <select
+                      value={field.key}
+                      onChange={(e) => {
+                        setFieldKey(e.target.value);
+                        setReplace("");
+                        setChoiceError("");
+                      }}
+                    >
+                      {choices.map((f) => (
+                        <option key={f.key} value={f.key}>
+                          {f.label} ({f.key})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <strong>{field.label}</strong>
+                <span>Current options · {field.options.join(" · ")}</span>
+                <label>
+                  Change
+                  <select
+                    value={replace}
+                    onChange={(e) => {
+                      setReplace(e.target.value);
+                      setChoiceError("");
+                    }}
+                  >
+                    <option value="">Add an option</option>
+                    {field.options.map((o) => (
+                      <option key={o} value={o}>
+                        Replace {o}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  New option
+                  <input
+                    className="limit"
+                    type="text"
+                    autoComplete="off"
+                    value={option}
+                    onChange={(e) => {
+                      setOption(e.target.value);
+                      setChoiceError("");
+                      setConsent(false);
+                    }}
+                  />
+                </label>
+                <small>
+                  Previewing clears form entries and results. The original link
+                  stays unchanged.
+                </small>
+                {choiceError && <p role="alert">{choiceError}</p>}
+                <button className="button primary" type="submit">
+                  Preview choice
+                </button>
+                {option && (
+                  <button
+                    className="back"
+                    type="button"
+                    onClick={() => {
+                      setOption("");
+                      setReplace("");
+                      setChoiceError("");
+                    }}
+                  >
+                    Discard choice
+                  </button>
+                )}
+              </form>
+            </>
+          )}
+        </details>
+      )}
       <details className="function-source" id="function-source">
         <summary>Edit package</summary>
         <p>
           Edit the JSON or paste a function package. Previewing starts a new
           draft and clears form inputs.
         </p>
+        {option && <p>Preview or discard the choice before editing JSON.</p>}
         <label htmlFor="function-json">Package JSON</label>
         <textarea
           id="function-json"
+          readOnly={!!option}
           value={raw}
           onChange={(e) => {
             setRaw(e.target.value);
@@ -450,6 +566,7 @@ export function FunctionActions({
         {error && <p role="alert">{error}</p>}
         <button
           className="button"
+          disabled={!!option}
           onClick={(e) => {
             try {
               const next = parsePackage(raw);

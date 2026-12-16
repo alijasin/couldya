@@ -328,6 +328,21 @@ function App() {
           </div>
           {custom ? (
             <div className="function-links">
+              {tool.recipe.fields.some((f) => f.type === "choice") && (
+                <button
+                  className="button"
+                  onClick={() => {
+                    const editor =
+                      document.querySelector<HTMLDetailsElement>(
+                        "#choice-editor",
+                      )!;
+                    editor.open = true;
+                    editor.querySelector("summary")?.focus();
+                  }}
+                >
+                  Edit choices
+                </button>
+              )}
               <button
                 className="button"
                 onClick={() => {

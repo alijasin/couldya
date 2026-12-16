@@ -20,7 +20,12 @@ export {
   type Resize,
   type QualityReport,
 } from "@couldya/protocol";
-export { createFunction, isFunction, parseFunction } from "./functions";
+export {
+  createFunction,
+  editChoice,
+  isFunction,
+  parseFunction,
+} from "./functions";
 export { checkFunction } from "./checkFunction";
 export { run, prepareCropPreview } from "@couldya/engine";
 export { imageRecipe, parseImageRecipe } from "./imageRecipe";

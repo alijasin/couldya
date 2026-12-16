@@ -161,14 +161,21 @@ export const functionRecipe = z
       ctx.addIssue({ code: "custom", message: "Field keys must be unique." });
       return;
     }
-    examples.forEach(({ values }, i) => {
+    examples.forEach(({ values, name }, i) => {
       try {
         validateValues(fields, values);
       } catch {
+        const mismatch = fields.find(
+          (f) =>
+            f.type === "choice" &&
+            !f.options.some((option) => option === values[f.key]),
+        );
         ctx.addIssue({
           code: "custom",
           path: ["examples", i],
-          message: "Example values must match the fields.",
+          message: mismatch
+            ? `Example #${i + 1} “${name}” needs a valid option for ${mismatch.key}. Check its expected result too.`
+            : "Example values must match the fields.",
         });
       }
     });

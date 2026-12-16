@@ -290,3 +290,78 @@ test("listing opt-in stays separate from unlisted previews, form values and edit
   await expect(page.getByLabel(/Volunteer names/)).toHaveValue("");
   expect(requests).toEqual([]);
 });
+
+test("a recipient can add a choice offline, resolve conflicts and pass on an unlisted copy", async ({
+  page,
+  browser,
+  context,
+}) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto(site + starter.hash);
+  await expect(page.getByLabel("Project name")).toBeVisible();
+  await context.setOffline(true);
+  await page.getByLabel("Project name").fill(secret);
+  await page.getByRole("button", { name: "Check examples" }).click();
+  await expect(page.getByText("2 of 2 matched")).toBeVisible();
+  await page.getByRole("button", { name: "Edit choices" }).press("Enter");
+  const input = page.getByLabel("New option");
+  const action = page.getByRole("combobox", { name: "Change", exact: true });
+  await action.selectOption("24");
+  await input.fill("20");
+  await input.press("Enter");
+  await expect(page.getByRole("alert")).toContainText("#1 “Partial sheet”");
+  await expect(
+    page.getByRole("button", { name: "Copy function link" }),
+  ).toBeDisabled();
+  await expect(page.getByLabel("Package JSON")).toHaveJSProperty(
+    "readOnly",
+    true,
+  );
+  expect(new URL(page.url()).hash).toBe(starter.hash);
+  await action.selectOption("");
+  await input.press("Enter");
+  await expect(page.getByLabel("Project name")).toHaveValue("");
+  await expect(page.getByText("2 of 2 matched")).toHaveCount(0);
+  await expect(page.getByLabel("Output", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Copy function link" }).click();
+  const link = await page.getByLabel("Function link").inputValue();
+  const updated = parseFunction(new URL(link).hash);
+  expect(updated.recipe.examples).toEqual(starter.tool.recipe.examples);
+  expect(updated.recipe.source).toBe(starter.tool.recipe.source);
+  expect(JSON.stringify(updated)).not.toContain(secret);
+  expect(parseFunction(starter.hash)).toEqual(starter.tool);
+  const other = await browser.newPage({
+    isMobile: true,
+    hasTouch: true,
+    viewport: { width: 320, height: 700 },
+  });
+  try {
+    await other.goto(link);
+    const layout = other.getByLabel("Labels per sheet");
+    await expect(layout).toBeVisible();
+    await other.context().setOffline(true);
+    await layout.selectOption("20");
+    await other.getByRole("spinbutton").fill("41");
+    await other.getByRole("button", { name: "Run function" }).tap();
+    await expect(other.getByLabel("Output", { exact: true })).toHaveValue(
+      "Print run\nSheets: 3\nUnused labels: 19",
+    );
+    await other.getByRole("button", { name: "Edit choices" }).tap();
+    await other.getByLabel("New option").fill("20");
+    await other.getByRole("button", { name: "Preview choice" }).tap();
+    await expect(other.getByRole("alert")).toContainText("already exists");
+    expect(
+      await other.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+    await other.getByRole("button", { name: "Discard choice" }).tap();
+    await expect(
+      other.getByRole("button", { name: "Copy function link" }),
+    ).toBeEnabled();
+  } finally {
+    await other.close();
+  }
+  await page.goBack();
+  await expect(
+    page.getByLabel("Labels per sheet").locator("option"),
+  ).toHaveCount(4);
+});

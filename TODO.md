@@ -12,7 +12,7 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 - [x] Separate local example results from published build tests. Show author and reviewer cases through the SDK, MCP inspection and mobile scorecards.
 - [x] Show live crop framing with the public SDK. Check pixels offline on both axes and clear the measured download whenever inputs change.
 - [ ] Design optional presets for approved fields. A teacher needs three groups and duplicate removal without sending a roster. Review privacy before changing what links contain.
-- [ ] Help recipients customize a choice without editing raw JSON. Test adding a 20-pack option while preserving existing examples. Explain exactly which example needs updating when replacing a choice.
+- [x] Edit choices through the SDK and web editor. Verify an offline 20-pack remix with a fresh recipient and name affected examples when replacing a choice.
 - [ ] Add original local utilities for recurring tasks with independent cases, human examples, task keywords and agent discovery. Compare each with a direct solution. Repeat fresh-agent trials after fixes.
 
 - [ ] Start on the homepage with a task in mind. Check that a first-time visitor can find a tool, understand what stays local and tell how to create or share a variation. Record where they hesitate on phone and desktop.

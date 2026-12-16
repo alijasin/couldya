@@ -105,6 +105,8 @@ const answer = await run(tool, { values: { items: 17, capacity: 8 } });
 
 `checkFunction(tool, cases?, {signal}?)` snapshots and validates the cases before execution. It reports `scope: "local"`, package or caller origin, manifest SHA-256, runner build and exact matches by name. A mismatch returns false. A worker error or cancellation rejects the call. These results never become shared catalog evidence.
 
+To customize a choice, use `const { tool, hash } = editChoice(original, "layout", "20")` with a function manifest. A fourth argument selects an existing option to replace. This returns a new validated package and link without changing the original, running code or copying form entries. Options are public package data. Replacing an option used by an example fails with the affected example names. Keep the old option or update the examples and expected results together in the package. Test the new option explicitly because existing examples only cover their own inputs.
+
 `createFunction` returns the normalized tool and a `#/function/v1/` fragment containing its UTF-8 JSON encoded as unpadded base64url. Resolve against the application root. The fragment is readable by anyone who receives it and may remain in history. Keep personal information out of package definitions. The generated link excludes runtime inputs and independent checks. Opening a link only renders the package. Review it before running or saving locally.
 
 ## Local MCP
