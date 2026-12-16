@@ -525,6 +525,18 @@ test("task search is explicit and separates requested dimensions from unchanged 
       const search = async (query: string, mode?: string) =>
         (await client.callTool({ name: "search", arguments: { query, mode } }))
           .structuredContent as { images: DiscoveryEntry[] };
+      expect(await search("JSON to CSV")).toMatchObject({
+        tools: [{ id: "csv-to-json" }],
+      });
+      for (const q of ["JSON to CSV", "convert my JSON to CSV"]) {
+        expect(await search(q, "task")).toMatchObject({
+          tools: [],
+          match: { matchedBy: "none" },
+        });
+      }
+      expect(await search("convert my CSV to JSON", "task")).toMatchObject({
+        tools: [{ id: "csv-to-json" }],
+      });
       const query = "make a picture 300x300";
       expect(await search(query)).toMatchObject({ images: [] });
       const result = await search(query, "task");

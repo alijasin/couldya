@@ -17,6 +17,7 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 - [x] Add Find duplicate lines with counts, original line numbers, nine fixtures and checks for SDK search, MCP, CLI and offline phone use.
 - [x] Make declared script warnings machine-readable in the SDK and MCP. Test JSON coordinates, quoted lookalikes, duplicate-line limits and private parser errors.
 - [x] Convert CSV to JSON rows without coercing IDs or dropping repeated headers. Check offline recovery, SDK and MCP discovery, quoting, row widths and limits.
+- [x] Respect explicit conversion direction in task search across the SDK, web and MCP. Preserve unordered keyword search and prevent Enter opening a reversed match.
 - [ ] Add original local utilities for recurring tasks with independent cases, human examples, task keywords and agent discovery. Compare each with a direct solution. Repeat fresh-agent trials after fixes.
 
 - [ ] Start on the homepage with a task in mind. Check that a first-time visitor can find a tool, understand what stays local and tell how to create or share a variation. Record where they hesitate on phone and desktop.

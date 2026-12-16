@@ -121,13 +121,38 @@ type Searchable = Pick<Tool, "id" | "name" | "description"> & {
   recipe?: { kind: string };
 };
 
+// An unordered keyword match can otherwise offer "A to B" for "B to A".
+// Only infer direction from explicit single-word endpoints in a tool name.
+function directionalCandidates<T extends Searchable>(
+  entries: readonly T[],
+  query: string,
+) {
+  if (typeof query !== "string") throw Error("Expected a text query.");
+  const words: string[] = query.toLowerCase().match(/[\p{L}\d]+/gu) ?? [];
+  if (!words.includes("to") && !words.includes("into")) return entries;
+  return entries.filter(({ name }) => {
+    const pair = /^([\p{L}\d]+)\s+(?:to|into)\s+([\p{L}\d]+)$/u.exec(
+      name.toLowerCase(),
+    );
+    if (!pair || pair[1] === pair[2]) return true;
+    const target = words.indexOf(pair[2]);
+    const source = words.lastIndexOf(pair[1]);
+    return (
+      target < 0 ||
+      source <= target ||
+      !words.slice(target + 1, source).some((w) => w === "to" || w === "into")
+    );
+  });
+}
+
 /** Literal results win. Otherwise match every remaining English task word, locally. */
 export function searchTasks<T extends Searchable>(
   entries: readonly T[],
   query = "",
   listings: readonly Listing[] = [],
 ) {
-  const literal = searchMetadata(entries, query, listings);
+  const candidates = directionalCandidates(entries, query);
+  const literal = searchMetadata(candidates, query, listings);
   const none = {
     matches: [] as T[],
     matchedBy: "none" as const,
@@ -161,7 +186,7 @@ export function searchTasks<T extends Searchable>(
     if (!terms.includes("resize")) terms.push("resize");
   }
   const keywords = new Map(listings.map((l) => [l.id, l.keywords?.join(" ")]));
-  const matches = entries.filter((entry) => {
+  const matches = candidates.filter((entry) => {
     if (dimensions && (entry.kind ?? entry.recipe?.kind) !== "image")
       return false;
     const metadata = [

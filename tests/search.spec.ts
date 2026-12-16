@@ -16,6 +16,17 @@ test("standalone SDK searches metadata and includes local text recipes", async (
       listings: import("@couldya/sdk").Listing[];
     } = await (await fetch("./discovery.json")).json();
     const catalog = sdk.createCatalog(data, { storage: () => sessionStorage });
+    const directions = [
+      "JSON to CSV",
+      "convert my JSON to CSV",
+      "convert CSV into JSON",
+      "JSON CSV",
+    ].map((query) => ({
+      discovery: sdk
+        .searchTasks(index.tools, query, index.listings)
+        .matches.map((t) => t.id),
+      catalog: catalog.searchTasks({ query }).matches.map((t) => t.id),
+    }));
     const parity = [
       "minify JSON",
       "convert CSV to JSON",
@@ -45,6 +56,8 @@ test("standalone SDK searches metadata and includes local text recipes", async (
       catalog.search(options).map((tool) => tool.id);
     const results = {
       parity,
+      directions,
+      legacy: catalog.search({ query: "JSON to CSV" }).map((t) => t.id),
       local: ids({ query: "  ROWS\tlocal-sort  alphabet", input: "text" }),
       script: ids({ query: "TIME word-counter", input: "text" }),
       image: ids({ query: "png", input: "image" }),
@@ -57,7 +70,14 @@ test("standalone SDK searches metadata and includes local text recipes", async (
     catalog.removeLocal(local);
     return { ...results, removed: ids({ query: "local-sort" }) };
   });
-  for (const { discovery, catalog } of found.parity)
+  expect(found.legacy).toEqual(["csv-to-json"]);
+  expect(found.directions.map((d) => d.discovery)).toEqual([
+    [],
+    [],
+    ["csv-to-json"],
+    ["csv-to-json"],
+  ]);
+  for (const { discovery, catalog } of [...found.parity, ...found.directions])
     expect(discovery).toEqual(catalog);
   expect(found.parity[0].discovery).toEqual(["json-minifier"]);
   expect(found.parity[1].discovery).toEqual(["csv-to-json"]);

@@ -44,3 +44,32 @@ test("unsupported qualifiers and invalid dimensions do not produce task suggesti
     assert.equal(searchTasks(entries, query).matchedBy, "none", query);
   }
 });
+
+test("task search checks direction before both matching paths without changing keyword search", () => {
+  const forward = {
+    id: "export",
+    name: "TSV to XML",
+    description: "Convert tabular data",
+  };
+  const reverse = {
+    id: "import",
+    name: "XML to TSV",
+    description: "Convert tabular data",
+  };
+  const both = [forward, reverse];
+  for (const query of [
+    "XML to TSV",
+    "convert my XML into TSV",
+    "please convert XML to TSV?",
+  ]) {
+    assert.deepEqual(searchTasks(both, query).matches, [reverse], query);
+    assert.deepEqual(searchTasks([forward], query).matches, [], query);
+  }
+  assert.deepEqual(searchTasks(both, "TSV to XML").matches, [forward]);
+  assert.deepEqual(searchTasks(both, "XML TSV").matches, both);
+  assert.deepEqual(searchMetadata(both, "XML to TSV"), both);
+  assert.deepEqual(
+    searchTasks(both, "convert my XML into compressed TSV").matches,
+    [],
+  );
+});

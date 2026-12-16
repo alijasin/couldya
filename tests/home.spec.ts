@@ -45,6 +45,30 @@ test.describe("phone home", () => {
     hasTouch: true,
     viewport: { width: 360, height: 800 },
   });
+  test("offline conversion direction prevents opening the wrong tool with Enter", async ({
+    page,
+    context,
+  }) => {
+    await page.goto(site);
+    const search = page.getByRole("searchbox");
+    await expect(search).toBeVisible();
+    await context.setOffline(true);
+    const home = page.url();
+    await search.fill("CSV to JSON");
+    await expect(page.getByRole("link", { name: /CSV to JSON/ })).toBeVisible();
+    for (const query of ["JSON to CSV", "convert my JSON to CSV"]) {
+      await search.fill(query);
+      await expect(page.getByRole("status")).toHaveText(
+        "No matching utilities",
+      );
+      await search.press("Enter");
+      await expect(search).toBeFocused();
+      expect(page.url()).toBe(home);
+    }
+    await search.fill("convert my CSV into JSON");
+    await page.getByRole("link", { name: /CSV to JSON/ }).tap();
+    await expect(page).toHaveURL(/#\/catalog\/csv-to-json$/);
+  });
   test("task examples, photo shortcut and publisher are reachable offline", async ({
     page,
     context,
