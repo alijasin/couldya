@@ -45,6 +45,36 @@ const root = document.getElementById("root")!;
 const landing = root.dataset.sharedId;
 const home = new URL(landing ? "../../" : "./", location.href);
 
+const shortcuts = [
+  ["compare-lists", "Compare lists"],
+  ["volunteer-groups", "Split into teams"],
+  ["json-minifier", "Minify JSON"],
+  ["word-counter", "Count words"],
+] as const;
+
+function toolLink(id: string) {
+  const hash = "#/catalog/" + id;
+  return {
+    href:
+      import.meta.env.PROD && store.isShared(id)
+        ? new URL("tools/" + id + "/", home).href
+        : hash,
+    onClick(event: React.MouseEvent<HTMLAnchorElement>) {
+      // Stay offline on ordinary taps. Preserve the public URL for copying.
+      if (
+        event.button ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      event.preventDefault();
+      location.hash = hash;
+    },
+  };
+}
+
 function route() {
   if (location.hash.startsWith("#/")) return location.hash;
   return landing && location.pathname !== home.pathname
@@ -79,6 +109,8 @@ function App() {
   const [error, setError] = useState("");
   const [local, setLocal] = useState<Tool[]>([]);
   const [filters, setFilters] = useState<CatalogSearch>({});
+
+  const [homeQuery, setHomeQuery] = useState("");
 
   function refresh() {
     try {
@@ -119,11 +151,16 @@ function App() {
   const catalog = page.startsWith("#/catalog");
   const image = page === "#/image" || page.startsWith("#/image/");
   const current = all.find((t) => page === "#/catalog/" + t.id);
+  const publisher = page === "#/publisher";
+  const start = !catalog && !image && !publisher && !draft;
+  const activeFilters = start ? { query: homeQuery } : filters;
   const search =
-    catalog && !current && (filters.query || filters.input)
-      ? store.searchTasks(filters, local)
+    (start || (catalog && !current)) &&
+    (activeFilters.query?.trim() || activeFilters.input)
+      ? store.searchTasks(activeFilters, local)
       : undefined;
   const results = search?.matches ?? all;
+  const searching = start && !!search;
   const tool = catalog ? current : draft;
   const custom = tool && isFunction(tool);
   const previous = draft && all.find((t) => t.id === draft.id);
@@ -172,7 +209,9 @@ function App() {
         : "Review package"
       : catalog
         ? "Catalog"
-        : "Publish a utility";
+        : publisher
+          ? "Publish a utility"
+          : "What do you want to do?";
   useEffect(() => {
     document.title =
       (custom && !listing ? "Local function" : (tool?.name ?? title)) +
@@ -185,6 +224,7 @@ function App() {
           href="#/"
           className="brand"
           onClick={() => {
+            setHomeQuery("");
             setDraft(undefined);
             setError("");
           }}
@@ -194,8 +234,8 @@ function App() {
         </a>
         <nav>
           <a
-            href="#/"
-            aria-current={!catalog && !image ? "page" : undefined}
+            href="#/publisher"
+            aria-current={publisher ? "page" : undefined}
             onClick={() => {
               setDraft(undefined);
               setError("");
@@ -263,7 +303,15 @@ function App() {
             {current ? "Back to catalog" : "Choose another package"}
           </button>
         )}
-        <div className={catalog && !current ? "head catalog-head" : "head"}>
+        <div
+          className={
+            start
+              ? "head task-head"
+              : catalog && !current
+                ? "head catalog-head"
+                : "head"
+          }
+        >
           <div>
             <h1>{current || custom ? tool?.name : title}</h1>
             <p>
@@ -273,7 +321,9 @@ function App() {
                   ? "Try the utility before adding it to your browser."
                   : catalog
                     ? "Utilities available here, ready to run on your device."
-                    : "Preview a package and add it to your local catalog."}
+                    : publisher
+                      ? "Preview a package and add it to your local catalog."
+                      : "Find a tool and run it here. Your files stay on this device."}
             </p>
           </div>
           {custom ? (
@@ -303,13 +353,13 @@ function App() {
           ) : current ? (
             <Scorecard catalog={store} tool={current} />
           ) : catalog ? (
-            <a className="button" href="#/">
+            <a className="button" href="#/publisher">
               <PackagePlus size={18} />
               Add package
             </a>
-          ) : (
+          ) : publisher ? (
             <Guide examples={examples} />
-          )}
+          ) : null}
         </div>
         {(error || incoming?.error) && (
           <p role="alert">{error || incoming?.error}</p>
@@ -434,138 +484,156 @@ function App() {
               </section>
             </aside>
           </div>
-        ) : catalog ? (
-          <section className="listing">
-            {page !== "#/catalog" && (
-              <p role="alert">This utility isn’t available in this browser.</p>
-            )}
-            {all.length > 0 && (
-              <CatalogFilters
-                filters={filters}
-                onChange={setFilters}
-                count={results.length}
-              />
-            )}
-            {search?.matchedBy === "task" && (
-              <p role="note">
-                Matched {search.terms.join(" · ")}
-                {search.dimensions &&
-                  `. Set ${search.dimensions.width} × ${search.dimensions.height} px after opening the tool.`}
-              </p>
-            )}
-            {results.map((t) => (
-              <a
-                className="panel item"
-                key={t.id}
-                href={
-                  import.meta.env.PROD && store.isShared(t.id)
-                    ? new URL("tools/" + t.id + "/", home).href
-                    : "#/catalog/" + t.id
-                }
-                onClick={(event) => {
-                  // Keep ordinary taps offline. Copy and open-in-new-tab use the public URL.
-                  if (
-                    event.button ||
-                    event.metaKey ||
-                    event.ctrlKey ||
-                    event.shiftKey ||
-                    event.altKey
-                  )
-                    return;
-                  event.preventDefault();
-                  location.hash = "/catalog/" + t.id;
-                }}
-              >
-                <Badge tool={t} />
-                <div>
-                  <h2>{t.name}</h2>
-                  <p>{t.description}</p>
-                  <small>
-                    {store.isShared(t.id) ? "Shared" : "Local"} · v{t.version}
-                  </small>
-                </div>
-                <ArrowRight />
-              </a>
-            ))}
-            {!all.length && (
-              <div className="panel empty">
-                <LayoutGrid size={32} />
-                <h2>Your catalog is empty</h2>
-                <p>Start with a sample package or bring your own.</p>
-                <a className="button primary" href="#/">
-                  Open publisher
-                  <ArrowRight size={16} />
-                </a>
-              </div>
-            )}
-          </section>
         ) : (
           <>
-            <div className="quick-start">
-              <a className="create-image" href="#/image">
-                <span className="badge photo">
-                  <ImageDown />
-                </span>
-                <div>
-                  <h2>Resize or compress a photo</h2>
-                  <p>
-                    Choose dimensions, format and file size. Share a reusable
-                    link. Your photo stays on this device.
+            {(catalog || start) && (
+              <section className={start ? "listing task-finder" : "listing"}>
+                {catalog && page !== "#/catalog" && (
+                  <p role="alert">
+                    This utility isn’t available in this browser.
                   </p>
-                </div>
-                <ArrowRight />
-              </a>
-              <button
-                className="create-image create-function"
-                onClick={() => preview(validateTool(starterFunction))}
-              >
-                <span className="badge script">
-                  <CodeXml />
-                </span>
-                <span>
-                  <strong>Build a function</strong>
-                  <span>
-                    Try a label sheet planner. Edit the code, fields and
-                    examples to make your own.
-                  </span>
-                </span>
-                <ArrowRight />
-              </button>
-            </div>
-            <div className="grid">
-              <FileZone
-                large
-                title="Drop a package here"
-                accept=".json,application/json"
-                onPick={upload}
-              >
-                <code>.couldya.json</code> · Up to 16 KB
-              </FileZone>
-              <aside>
-                <section className="panel">
-                  <h2>Starter packages</h2>
-                  <p>Preview or download a template.</p>
-                  <Examples
-                    tools={examples}
-                    open={(t) => {
-                      if (t.id === "image-converter")
-                        location.hash = "/catalog/image-converter";
-                      else preview(t);
-                    }}
+                )}
+                {all.length > 0 && (
+                  <CatalogFilters
+                    compact={start}
+                    openOnlyMatch={
+                      searching && results.length === 1
+                        ? () => {
+                            location.hash = "/catalog/" + results[0].id;
+                          }
+                        : undefined
+                    }
+                    filters={activeFilters}
+                    onChange={
+                      start
+                        ? (next) => setHomeQuery(next.query ?? "")
+                        : setFilters
+                    }
+                    count={results.length}
                   />
-                </section>
-                <section className="privacy">
-                  <ShieldCheck size={24} />
-                  <div>
-                    <h3>Local by design</h3>
-                    <p>
-                      Your files stay on this device. Packages run in your
-                      browser without network access.
-                    </p>
+                )}
+                {start && !searching && (
+                  <div className="task-examples">
+                    {shortcuts.map(([id, label]) => (
+                      <a key={id} {...toolLink(id)}>
+                        {label}
+                      </a>
+                    ))}
                   </div>
-                </section>
-              </aside>
-            </div>
+                )}
+                {search?.matchedBy === "task" && (
+                  <p role="note">
+                    Matched {search.terms.join(" · ")}
+                    {search.dimensions &&
+                      `. Set ${search.dimensions.width} × ${search.dimensions.height} px after opening the tool.`}
+                  </p>
+                )}
+                {(catalog || search) &&
+                  results.map((t) => (
+                    <a className="panel item" key={t.id} {...toolLink(t.id)}>
+                      <Badge tool={t} />
+                      <div>
+                        <h2>{t.name}</h2>
+                        <p>{t.description}</p>
+                        <small>
+                          {store.isShared(t.id) ? "Shared" : "Local"} · v
+                          {t.version}
+                        </small>
+                      </div>
+                      <ArrowRight />
+                    </a>
+                  ))}
+                {catalog && !all.length && (
+                  <div className="panel empty">
+                    <LayoutGrid size={32} />
+                    <h2>Your catalog is empty</h2>
+                    <p>Start with a sample package or bring your own.</p>
+                    <a className="button primary" href="#/publisher">
+                      Open publisher
+                      <ArrowRight size={16} />
+                    </a>
+                  </div>
+                )}
+              </section>
+            )}
+            {!catalog && !searching && (
+              <>
+                {" "}
+                <div className="quick-start">
+                  {!publisher && (
+                    <a className="create-image" href="#/image">
+                      <span className="badge photo">
+                        <ImageDown />
+                      </span>
+                      <div>
+                        <h2>Resize or compress a photo</h2>
+                        <p>
+                          Set the dimensions, format and file size. Share the
+                          settings without the photo.
+                        </p>
+                      </div>
+                      <ArrowRight />
+                    </a>
+                  )}
+                  <button
+                    className="create-image create-function"
+                    onClick={() => preview(validateTool(starterFunction))}
+                  >
+                    <span className="badge script">
+                      <CodeXml />
+                    </span>
+                    <span>
+                      <strong>Build a function</strong>
+                      <span>
+                        Adapt a label sheet planner or paste a function from
+                        your agent.
+                      </span>
+                    </span>
+                    <ArrowRight />
+                  </button>
+                </div>
+                {start && (
+                  <div className="import-head">
+                    <h2>Import a package</h2>
+                    <Guide examples={examples} />
+                  </div>
+                )}
+                <div className="grid">
+                  <FileZone
+                    large
+                    title="Drop a package here"
+                    accept=".json,application/json"
+                    onPick={upload}
+                  >
+                    <code>.couldya.json</code> · Up to 16 KB
+                  </FileZone>
+                  <aside>
+                    <section className="panel">
+                      <h2>Starter packages</h2>
+                      <p>Preview or download a template.</p>
+                      <Examples
+                        tools={examples}
+                        open={(t) => {
+                          if (t.id === "image-converter")
+                            location.hash = "/catalog/image-converter";
+                          else preview(t);
+                        }}
+                      />
+                    </section>
+                    <section className="privacy">
+                      <ShieldCheck size={24} />
+                      <div>
+                        <h3>Local by design</h3>
+                        <p>
+                          Your files stay on this device. Packages run in your
+                          browser without network access.
+                        </p>
+                      </div>
+                    </section>
+                  </aside>
+                </div>
+              </>
+            )}
           </>
         )}
       </main>

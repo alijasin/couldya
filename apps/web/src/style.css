@@ -1076,3 +1076,96 @@ details.function-source[open] {
   display: block;
   margin-top: 10px;
 }
+
+.task-head {
+  justify-content: center;
+  text-align: center;
+  margin-bottom: 24px;
+}
+.task-finder {
+  max-width: 760px;
+  margin: 0 auto 36px;
+}
+.task-finder .query input {
+  height: 62px;
+  font-size: 18px;
+  border-radius: 16px;
+  padding-left: 52px;
+  box-shadow:
+    0 4px 14px #49301509,
+    0 2px 3px #49301508;
+}
+.task-finder .query svg {
+  left: 19px;
+}
+.task-finder search a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: #25251f;
+}
+.task-examples,
+.import-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.task-examples {
+  justify-content: center;
+}
+.task-examples a {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 8px 15px;
+  border: 1px solid var(--border);
+  background: #fffefa;
+  border-radius: 24px;
+}
+.task-examples a:hover {
+  border-color: #e79955;
+  background: #fff3e5;
+}
+.import-head {
+  border-top: 1px solid var(--border);
+  margin: 40px 0 16px;
+  padding-top: 28px;
+  justify-content: space-between;
+}
+@media (max-width: 540px) {
+  .task-head {
+    text-align: left;
+    justify-content: start;
+    margin-bottom: 16px;
+  }
+  .task-head h1 {
+    text-wrap: balance;
+  }
+  .task-finder {
+    margin-bottom: 24px;
+  }
+  .task-finder .query input {
+    height: 54px;
+    font-size: 16px;
+    padding-left: 40px;
+  }
+  .task-finder .query svg {
+    left: 12px;
+  }
+  .task-examples {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .task-examples a {
+    font-size: 14px;
+    padding-inline: 10px;
+  }
+  .import-head {
+    margin-top: 24px;
+    padding-top: 20px;
+  }
+}

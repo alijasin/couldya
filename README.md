@@ -4,7 +4,7 @@
 
 [Open Couldya](https://alijasin.github.io/couldya/) · [To-do list](TODO.md) · [Roadmap](ROADMAP.md) · [Founding principles](PHILOSOPHY.md)
 
-Couldya runs small utilities in your browser. Open **Catalog → Image converter** to convert a photo, or try **Publisher → Text cleaner → Publish locally** to add your first utility.
+Couldya runs small utilities in your browser. Type a task like “split into teams” on the homepage. Press Enter to open a single match or choose a result. Searches stay in the current tab. Open **Catalog → Image converter** to convert a photo, or try **Publisher → Text cleaner → Publish locally** to add your first utility.
 
 Try [Compare lists](https://alijasin.github.io/couldya/tools/compare-lists/), [Word counter](https://alijasin.github.io/couldya/tools/word-counter/) or [Image converter](https://alijasin.github.io/couldya/tools/image-converter/) without using personal data. Choose **Try an example → Load example**, then run it. Each shared utility has a permanent page with sample input and expected output. You can read the example without JavaScript.
 
