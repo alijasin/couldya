@@ -143,7 +143,7 @@ function Editor({
     !changed.current && task?.route === hash ? task : undefined;
   useLayoutEffect(() => {
     if (initial && !changed.current && hash === initial.hash) return;
-    if (task) document.title = "Image recipe · Couldya";
+    if (task) document.title = "Image recipe · OnlyFuncs";
     syncRecipe(hash, !!initial && !changed.current);
     changed.current = true;
   }, [hash, initial?.hash, syncRecipe, task]);

@@ -21,7 +21,7 @@ export function PrivacyBadge({ image }: { image: boolean }) {
         <ChevronDown size={16} />
       </summary>
       <p>
-        After this page loads, you can disconnect. Couldya processes{" "}
+        After this page loads, you can disconnect. OnlyFuncs processes{" "}
         {image ? "the picture you choose" : "your text"} on this device without
         uploading it. Reloading the page needs a connection.
       </p>

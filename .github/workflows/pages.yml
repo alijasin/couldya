@@ -1,4 +1,4 @@
-name: Publish Couldya
+name: Publish OnlyFuncs
 
 on:
   push:

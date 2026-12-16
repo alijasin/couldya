@@ -59,7 +59,7 @@ test("phone edits, checks and shares a portable function without sharing the for
   await page
     .getByRole("button", { name: "Unlisted · No build report" })
     .click();
-  const report = page.getByRole("dialog", { name: "Couldya test results" });
+  const report = page.getByRole("dialog", { name: "OnlyFuncs test results" });
   await expect(report).toContainText("results stay local");
   await expect(report.getByRole("listitem")).toHaveCount(0);
   await report.getByRole("button", { name: "Close test results" }).click();
@@ -241,7 +241,7 @@ test("listing opt-in stays separate from unlisted previews, form values and edit
   const pin = await manifestSha256(pkg);
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto(site + "tools/" + id + "/");
-  await expect(page.getByText(/By Couldya agent trial/)).toBeVisible();
+  await expect(page.getByText(/By OnlyFuncs agent trial/)).toBeVisible();
   await expect(
     page.getByRole("button", { name: "5 build tests passed" }),
   ).toBeVisible();

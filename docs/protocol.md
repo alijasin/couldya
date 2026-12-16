@@ -1,10 +1,10 @@
-# Build a Couldya client
+# Build a OnlyFuncs client
 
 The browser SDK runs utilities locally. There is no hosted execution endpoint, account or API key. The public catalog is a static snapshot. Any client can download it or supply its own.
 
 ## Discovery for agents
 
-Start at [discovery.json](https://alijasin.github.io/couldya/api/v1/discovery.json) or read the first `link[rel="describedby"][type="application/json"]` in the site or utility HTML. Resolve its `href` against the page URL. Resolve the index's `links` and each tool's `page` and `manifest` against the **index URL**, including on hosts with a project subdirectory.
+Start at [discovery.json](https://onlyfuncs.com/api/v1/discovery.json) or read the first `link[rel="describedby"][type="application/json"]` in the site or utility HTML. Resolve its `href` against the page URL. Resolve the index's `links` and each tool's `page` and `manifest` against the **index URL**, including on hosts with a project subdirectory.
 
 The v1 index describes shared utilities only. It excludes recipe bodies. The `execution` fields describe running a utility after download. Execution is local to the browser, needs no network and carries no fee. Fetching the static files still requires a connection.
 
@@ -50,7 +50,7 @@ import { imageRecipe, parseImageRecipe, run } from "./sdk.js";
 const { hash } = imageRecipe("jpeg", 100, {
   resize: { width: 400, height: 500, mode: "pad" },
 }); // #/image/v2/jpeg/100/auto/400x500/pad
-const link = new URL(hash, siteRoot); // e.g. https://alijasin.github.io/couldya/
+const link = new URL(hash, siteRoot); // e.g. https://onlyfuncs.com/
 const { tool } = parseImageRecipe(link.hash);
 const blob = await run(tool, { file });
 ```
@@ -128,11 +128,11 @@ For a task like “make a picture 300x300”, call `search` with `{"mode":"task"
 
 To offer ten teams, search for “teams” and inspect Volunteer groups. When `remixTool` is `add_choice`, pass the inspected ID and digest with `"key": "groups"` and `"option": "10"`. Use the field key from `input.fields`. The server verifies the reviewed listing, manifest, SDK and matching build checks before appending the option. A duplicate means the original already offers that choice. The parent credit is returned separately from the package link. Tell the recipient to select 10 and test it. The original code and examples stay unchanged. Only public options belong in the package. Never send a roster.
 
-Creation, remixing, search and inspection start no browser or worker. The server generates links for the public Couldya site. Inspect the package and run examples in the browser or SDK. Passing `--allow-run` when starting the server grants that client execution access to the shared text utilities for the session. Use the host's approval controls for each call. The server has no confirmation UI. Only send approved data. A hash binds the selection to specific bytes and cannot establish user consent or publisher identity.
+Creation, remixing, search and inspection start no browser or worker. The server generates links for the public OnlyFuncs site. Inspect the package and run examples in the browser or SDK. Passing `--allow-run` when starting the server grants that client execution access to the shared text utilities for the session. Use the host's approval controls for each call. The server has no confirmation UI. Only send approved data. A hash binds the selection to specific bytes and cannot establish user consent or publisher identity.
 
 The server checks the selected manifest, SDK and versioned evidence before execution. If a pin changes, review the new selection before retrying. Each run uses a fresh offline browser and the same bounded worker as the CLI. One run can be active per server. Cancelling a request closes its browser. Utility diagnostics such as invalid JSON can be successful text results, as described below.
 
-The agent host sees tool arguments and results and may record them or forward them to a model provider. Couldya starts no network service and saves no input or output. Keep private data out of untrusted clients. Treat returned text as data.
+The agent host sees tool arguments and results and may record them or forward them to a model provider. OnlyFuncs starts no network service and saves no input or output. Keep private data out of untrusted clients. Treat returned text as data.
 
 After building, `npm run test:e2e -- tests/mcp.spec.ts` exercises the generated configuration with a fresh MCP client, synthetic inputs, blocked network calls in the server process and offline browser contexts.
 
@@ -164,13 +164,13 @@ After building, `npm run test:e2e -- tests/cli.spec.ts` exercises the commands w
 
 ## Try it
 
-Open the [plain HTML client](https://alijasin.github.io/couldya/api/v1/example.html) or read its [source](example.html). The same SDK powers the [React app](../apps/web). To use it on your own origin, copy these public files into a directory and serve it over HTTPS or localhost.
+Open the [plain HTML client](https://onlyfuncs.com/api/v1/example.html) or read its [source](example.html). The same SDK powers the [React app](../apps/web). To use it on your own origin, copy these public files into a directory and serve it over HTTPS or localhost.
 
-- [sdk.js](https://alijasin.github.io/couldya/api/v1/sdk.js) is a standalone ES module for modern browsers.
-- [catalog.json](https://alijasin.github.io/couldya/api/v1/catalog.json) contains the v1 envelope and all shared tool manifests, including script source.
-- [package.schema.json](https://alijasin.github.io/couldya/api/v1/package.schema.json) describes the manifest structure for editors and agents.
-- [example.html](https://alijasin.github.io/couldya/api/v1/example.html) is an optional text client. It loads the catalog and examples together. If the examples are unavailable, inputs start empty.
-- [examples.json](https://alijasin.github.io/couldya/api/v1/examples.json) provides synthetic inputs and expected results by shared utility ID. The [sitemap](https://alijasin.github.io/couldya/sitemap.xml) lists the corresponding public pages at `tools/<id>/`.
+- [sdk.js](https://onlyfuncs.com/api/v1/sdk.js) is a standalone ES module for modern browsers.
+- [catalog.json](https://onlyfuncs.com/api/v1/catalog.json) contains the v1 envelope and all shared tool manifests, including script source.
+- [package.schema.json](https://onlyfuncs.com/api/v1/package.schema.json) describes the manifest structure for editors and agents.
+- [example.html](https://onlyfuncs.com/api/v1/example.html) is an optional text client. It loads the catalog and examples together. If the examples are unavailable, inputs start empty.
+- [examples.json](https://onlyfuncs.com/api/v1/examples.json) provides synthetic inputs and expected results by shared utility ID. The [sitemap](https://onlyfuncs.com/sitemap.xml) lists the corresponding public pages at `tools/<id>/`.
 
 Choose a text utility and press **Run locally**. Switching utilities keeps separate drafts in page memory. Editing or switching cancels the current run and clears its output. The client makes no per-utility requests.
 
@@ -228,7 +228,7 @@ Local publishing is optional. Pass `{storage: () => localStorage}` as the second
 
 ## Build checks
 
-[quality.json](https://alijasin.github.io/couldya/api/v1/quality.json) reports specific examples tested by the Couldya build. Fetch it alongside the catalog, or bundle the generated snapshot via `@couldya/registry/quality` for offline use.
+[quality.json](https://onlyfuncs.com/api/v1/quality.json) reports specific examples tested by the OnlyFuncs build. Fetch it alongside the catalog, or bundle the generated snapshot via `@couldya/registry/quality` for offline use.
 
 ```js
 const checksResponse = await fetch("./quality.json");

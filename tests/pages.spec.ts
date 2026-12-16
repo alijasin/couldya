@@ -3,7 +3,7 @@ import type { Tool } from "@couldya/sdk";
 import examples from "@couldya/registry/examples" with { type: "json" };
 
 const site = process.env.COULDYA_URL ?? "/";
-const canonical = "https://alijasin.github.io/couldya/";
+const canonical = "https://onlyfuncs.com/";
 
 test("the public SDK can reproduce the image example with synthetic input", async ({
   page,
@@ -34,6 +34,12 @@ test.describe("indexable shared pages", () => {
     page,
     request,
   }) => {
+    await page.goto(site);
+    await expect(page).toHaveTitle("OnlyFuncs");
+    await expect(page.locator("link[rel=canonical]")).toHaveAttribute(
+      "href",
+      canonical,
+    );
     const data = await (await request.get(site + "api/v1/catalog.json")).json();
     const tools: Tool[] = data.tools;
     const map = await request.get(site + "sitemap.xml");
@@ -89,7 +95,7 @@ test.describe("indexable shared pages", () => {
       const path = "tools/" + tool.id + "/";
       const response = await page.goto(site + path);
       expect(response?.ok()).toBe(true);
-      await expect(page).toHaveTitle(tool.name + " · Couldya");
+      await expect(page).toHaveTitle(tool.name + " · OnlyFuncs");
       await expect(page.locator("link[rel=canonical]")).toHaveAttribute(
         "href",
         canonical + path,

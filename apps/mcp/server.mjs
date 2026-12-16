@@ -119,10 +119,10 @@ function createServer(index, enabled) {
           .map((t) => ({
             title: t.title,
             summary: t.summary,
-            url: "https://alijasin.github.io/couldya/" + t.path,
+            url: "https://onlyfuncs.com/" + t.path,
           })),
         execution: index.execution,
-        url: "https://alijasin.github.io/couldya/tools/" + entry.id + "/",
+        url: "https://onlyfuncs.com/tools/" + entry.id + "/",
         ...(form && {
           listing: index.listings.find(
             (l) => l.id === id && l.manifestSha256 === entry.manifestSha256,
@@ -153,7 +153,7 @@ function createServer(index, enabled) {
     guarded(({ format, limitKB, resize, quality }) => {
       const { hash, tool } = imageRecipe(format, limitKB, { resize, quality });
       return json({
-        url: new URL(hash, "https://alijasin.github.io/couldya/").href,
+        url: new URL(hash, "https://onlyfuncs.com/").href,
         settings: tool.name,
         status: "awaiting_user_image",
         listed: false,
@@ -165,7 +165,7 @@ function createServer(index, enabled) {
     "create_function",
     {
       description:
-        "Make a portable, unlisted Couldya function link. Supply a schema 1 package with permissions [], recipe.kind 'function', named fields and 1–5 synthetic examples. Source is a JavaScript function body reading values.<key> and returning a string. Use a choice for whole-number menus, or validate integers in the function. No host APIs. The entire package including code and examples goes in the URL. No private data. Validates structure only, never runs or uploads.",
+        "Make a portable, unlisted OnlyFuncs function link. Supply a schema 1 package with permissions [], recipe.kind 'function', named fields and 1–5 synthetic examples. Source is a JavaScript function body reading values.<key> and returning a string. Use a choice for whole-number menus, or validate integers in the function. No host APIs. The entire package including code and examples goes in the URL. No private data. Validates structure only, never runs or uploads.",
       inputSchema: input({ package: functionSchema }),
       annotations: readOnly,
     },
@@ -177,7 +177,7 @@ function createServer(index, enabled) {
         throw new LocalError("Expected a valid function package up to 16 KB.");
       }
       return json({
-        url: new URL(built.hash, "https://alijasin.github.io/couldya/").href,
+        url: new URL(built.hash, "https://onlyfuncs.com/").href,
         manifestSha256: await manifestSha256(built.tool),
         status: "unexecuted",
         listed: false,
@@ -232,7 +232,7 @@ function createServer(index, enabled) {
         );
       }
       return json({
-        url: new URL(built.hash, "https://alijasin.github.io/couldya/").href,
+        url: new URL(built.hash, "https://onlyfuncs.com/").href,
         manifestSha256: await manifestSha256(built.tool),
         parent: {
           id,

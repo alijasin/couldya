@@ -118,7 +118,7 @@ test.describe("phone home", () => {
     ]) {
       await page.getByRole("link", { name: task, exact: true }).tap();
       await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-      await page.getByRole("link", { name: "Couldya", exact: true }).tap();
+      await page.getByRole("link", { name: "OnlyFuncs", exact: true }).tap();
       await expect(search).toHaveValue("");
     }
     await page.getByRole("link", { name: "Publisher" }).tap();

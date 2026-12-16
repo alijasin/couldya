@@ -224,7 +224,7 @@ function App() {
     document.title =
       (task?.title ??
         (custom && !listing ? "Local function" : (tool?.name ?? title))) +
-      " · Couldya";
+      " · OnlyFuncs";
   }, [title, tool, custom, listing, task]);
   const header = (
     <header>
@@ -239,7 +239,7 @@ function App() {
           }}
         >
           <img src={logo} alt="" />
-          Couldya
+          OnlyFuncs
         </a>
         <nav>
           <a
@@ -438,7 +438,7 @@ function App() {
                     <h3>{isShared ? "Shared catalog" : "Published locally"}</h3>
                     <small>
                       {isShared
-                        ? "Bundled with Couldya."
+                        ? "Bundled with OnlyFuncs."
                         : "Available only in this browser. Back up your package before clearing site data."}
                     </small>
                   </>

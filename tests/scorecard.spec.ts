@@ -19,7 +19,7 @@ test.describe("phone scorecards", () => {
     await page.getByRole("button", { name: "Check examples" }).tap();
     await expect(page.getByText("3 of 3 matched")).toBeVisible();
     await trigger.tap();
-    const dialog = page.getByRole("dialog", { name: "Couldya test results" });
+    const dialog = page.getByRole("dialog", { name: "OnlyFuncs test results" });
     await expect(
       dialog.getByRole("heading", { name: "Author examples · 3" }),
     ).toBeVisible();
@@ -45,7 +45,7 @@ test.describe("phone scorecards", () => {
       await request.get(site + "api/v1/quality.json")
     ).json();
     await page.goto(site + "#/catalog/image-converter");
-    const dialog = page.getByRole("dialog", { name: "Couldya test results" });
+    const dialog = page.getByRole("dialog", { name: "OnlyFuncs test results" });
     const trigger = page.getByRole("button", { name: /tests? passed/ });
     await expect(trigger).toBeVisible();
     await context.setOffline(true);

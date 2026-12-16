@@ -3,7 +3,7 @@
     "id": "volunteer-groups",
     "manifestSha256": "fa2c9ea7771a8a34bcf073016690b65fd06a4fbc5b903175130ffa4ed7065e0a",
     "keywords": ["teams","students","split","class"],
-    "credit": "Couldya agent trial · Volunteer organizer",
+    "credit": "OnlyFuncs agent trial · Volunteer organizer",
     "consent": true,
     "tests": [
       {
@@ -30,7 +30,7 @@
     "id": "floor-tile-boxes",
     "manifestSha256": "aaaeb4196276387bd80c7ba66bbde9e9ee578e09dbe71f3f8e0130b2247eed76",
     "keywords": ["packs","tiles","room"],
-    "credit": "Couldya agent trial · Floor tile estimator",
+    "credit": "OnlyFuncs agent trial · Floor tile estimator",
     "consent": true,
     "tests": [
       {

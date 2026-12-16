@@ -9,7 +9,7 @@ const { tools, listings } = JSON.parse(read("api/v1/catalog.json"));
 const examples = JSON.parse(read("api/v1/examples.json"));
 const tasks = JSON.parse(read("api/v1/tasks.json"));
 const urls = [];
-const base = "https://alijasin.github.io/couldya/";
+const base = "https://onlyfuncs.com/";
 for (const entry of tools) {
   const tool = validateTool(entry);
   const example = examples[tool.id];
@@ -58,7 +58,7 @@ for (const task of tasks) {
 }
 writeFileSync(
   new URL("index.html", root),
-  renderDirectory(shell, tools, tasks),
+  renderDirectory(shell, tools, tasks, base),
 );
 writeFileSync(
   new URL("sitemap.xml", root),

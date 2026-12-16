@@ -20,7 +20,7 @@ export async function openOfflineBrowser(sdk) {
               "Content-Security-Policy":
                 "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'",
             },
-            body: "<!doctype html><title>Couldya offline</title>",
+            body: "<!doctype html><title>OnlyFuncs offline</title>",
           });
         case "http://localhost/sdk.js":
           return route.fulfill({ contentType: "text/javascript", body: sdk });

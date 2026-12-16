@@ -7,7 +7,12 @@ function escape(value) {
     .replaceAll("'", "&#39;");
 }
 
-export function renderDirectory(shell, tools, tasks = []) {
+export function renderDirectory(shell, tools, tasks = [], canonical) {
+  if (canonical)
+    shell = shell.replace(
+      "</head>",
+      () => `  <link rel="canonical" href="${escape(canonical)}" />\n  </head>`,
+    );
   const links = tools.map(
     (t) =>
       `<li><a href="./tools/${escape(t.id)}/">${escape(t.name)}</a> · ${escape(t.description)}</li>`,
@@ -15,7 +20,7 @@ export function renderDirectory(shell, tools, tasks = []) {
   return shell.replace(
     '<div id="root"></div>',
     () => `<div id="root"><noscript>
-    <main class="wrap"><h1>Couldya</h1>
+    <main class="wrap"><h1>OnlyFuncs</h1>
     <p>Browse examples here. Enable JavaScript to run utilities locally.</p>
     ${tasks.length ? `<h2>Tasks</h2><ul>${tasks.map((t) => `<li><a href="./${escape(t.path)}">${escape(t.title)}</a></li>`).join("")}</ul><h2>Utilities</h2>` : ""}
     <ul>${links.join("\n")}</ul>
@@ -44,7 +49,7 @@ export function renderPage(shell, tool, example, url, listing, task) {
           <p>Uses <a href="../../tools/${escape(tool.id)}/">${escape(tool.name)}</a>. The public link contains no input or results.</p>`
     : "";
   const body = `<div id="root" data-shared-id="${escape(tool.id)}"${task ? ` data-task="${escape(task.slug)}"` : ""}>
-      <header><div class="wrap"><a class="brand" href="../../">Couldya</a>
+      <header><div class="wrap"><a class="brand" href="../../">OnlyFuncs</a>
         <a href="../../#/catalog">Catalog</a></div></header>
       <main class="wrap">
         <div class="head"><div><h1>${name}</h1>
@@ -72,9 +77,9 @@ export function renderPage(shell, tool, example, url, listing, task) {
       () => `<meta name="description" content="${description}" />`,
     )
     .replace(
-      "<title>Couldya</title>",
+      "<title>OnlyFuncs</title>",
       () =>
-        `<title>${name} · Couldya</title>\n    <link rel="canonical" href="${escape(url)}" />`,
+        `<title>${name} · OnlyFuncs</title>\n    <link rel="canonical" href="${escape(url)}" />`,
     )
     .replace('<div id="root"></div>', () => body);
   if (!html.includes(body) || !html.includes('rel="canonical"'))

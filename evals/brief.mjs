@@ -1,5 +1,5 @@
 // Print one brief for a fresh agent. No network, model calls or credentials.
-const site = "https://alijasin.github.io/couldya/";
+const site = "https://onlyfuncs.com/";
 const cases = {
   organizer: `You organize a photography contest. Using the public website ${site} in a browser, get a link for entrants to make JPEGs no larger than 175 KB without resizing. You have no photo. Open the link as a recipient. Change the limit to 90 KB for a second contest. Check whether the original still works, what gets shared, and whether either link is publicly listed. Try one ordinary input mistake.`,
   editor: `You are a data editor. Use the public website ${site} in a browser. Find a way to remove insignificant whitespace from this JSON while preserving every key, number spelling and string. Return the exact result. Then make a small syntax mistake and check what happens to the previous result. Explore one related edge case.

@@ -1,4 +1,4 @@
-# Couldya's founding principles
+# OnlyFuncs's founding principles
 
 We want a public commons of executable knowledge. When someone solves a problem, sharing the solution should make it easier for the next person or agent.
 

@@ -76,7 +76,7 @@ test("read-only MCP exposes metadata and checks without a browser or run permiss
       expect(image.structuredContent).toMatchObject({
         taskPages: expect.arrayContaining([
           expect.objectContaining({
-            url: "https://alijasin.github.io/couldya/tasks/resize-photo-to-300x300/",
+            url: "https://onlyfuncs.com/tasks/resize-photo-to-300x300/",
           }),
         ]),
       });
@@ -357,9 +357,7 @@ test("agents can create unlisted form links without execution, and a recipient c
         const url = new URL(
           (response.structuredContent as { url: string }).url,
         );
-        expect(url.origin + url.pathname).toBe(
-          "https://alijasin.github.io/couldya/",
-        );
+        expect(url.origin + url.pathname).toBe("https://onlyfuncs.com/");
         expect(url.search).toBe("");
         const checked = await page.evaluate(
           async ({ hash, cases }) => {
@@ -419,7 +417,7 @@ test("agents can find reviewed forms and hand off a public URL, even with text r
         arguments: { id },
       });
       expect(info.structuredContent).toMatchObject({
-        url: "https://alijasin.github.io/couldya/tools/" + id + "/",
+        url: "https://onlyfuncs.com/tools/" + id + "/",
         runEnabled: false,
         listing: { id, manifestSha256, credit: expect.any(String) },
         example: examples[id],
@@ -490,7 +488,7 @@ test("read-only agent prepares a square JPEG link for an offline recipient", asy
       const response = await call(args);
       const hash = "#/image/v2/jpeg/100/auto/300x300/pad";
       expect(response.structuredContent).toMatchObject({
-        url: "https://alijasin.github.io/couldya/" + hash,
+        url: "https://onlyfuncs.com/" + hash,
         status: "awaiting_user_image",
         listed: false,
       });
@@ -654,7 +652,7 @@ test("read-only MCP extends a reviewed dropdown for ten groups and a fresh recip
       });
       const link = new URL(data.url);
       expect(link.origin + link.pathname + link.search).toBe(
-        "https://alijasin.github.io/couldya/",
+        "https://onlyfuncs.com/",
       );
       hash = link.hash;
       const tool = parseFunction(hash);

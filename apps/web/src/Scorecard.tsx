@@ -89,10 +89,10 @@ function Report({
       <dialog
         ref={dialog}
         className="scorecard"
-        aria-label="Couldya test results"
+        aria-label="OnlyFuncs test results"
       >
         <div className="line">
-          <h2>Couldya test results</h2>
+          <h2>OnlyFuncs test results</h2>
           <button
             className="icon"
             aria-label="Close test results"
@@ -123,7 +123,7 @@ function Report({
               </section>
             ))}
             <p>
-              Couldya ran these examples in {result.browser} during the build.
+              OnlyFuncs ran these examples in {result.browser} during the build.
               They cover only the cases listed here and don’t establish
               security.
             </p>
@@ -144,7 +144,7 @@ function Report({
             <p>
               {unlisted
                 ? "This function is unlisted. You can check the author’s examples on this device. Those results stay local and do not create a published report."
-                : "Couldya has no matching build results for this exact package and runner. A changed package or missing report can cause this. No failure was recorded here."}
+                : "OnlyFuncs has no matching build results for this exact package and runner. A changed package or missing report can cause this. No failure was recorded here."}
             </p>
           )
         )}

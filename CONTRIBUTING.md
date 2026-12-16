@@ -2,8 +2,8 @@
 
 A link or a local save is enough for personal use. A listing adds a permanent page, a catalog entry, search and agent discovery. GitHub makes your account, pull request, package and examples public as soon as you submit them, even if the request is declined.
 
-1. In [Couldya](https://alijasin.github.io/couldya/), preview a function and choose **Check examples**. Use one to five made-up examples. Read the source and remove private data. Keep the downloaded JSON under 16 KB with empty permissions.
-2. Check the [catalog](https://alijasin.github.io/couldya/#/catalog) for similar work. For a remix, choose a new ID and copy the original ID and SHA-256 from **Remix credit** on its page. Explain what new case it solves. Near-duplicates may be better as an extra test or a search term.
+1. In [OnlyFuncs](https://onlyfuncs.com/), preview a function and choose **Check examples**. Use one to five made-up examples. Read the source and remove private data. Keep the downloaded JSON under 16 KB with empty permissions.
+2. Check the [catalog](https://onlyfuncs.com/#/catalog) for similar work. For a remix, choose a new ID and copy the original ID and SHA-256 from **Remix credit** on its page. Explain what new case it solves. Near-duplicates may be better as an extra test or a search term.
 3. Choose **Download package**. In a fork, add only that file at `registry/<id>.couldya.json`. [Open the registry on GitHub](https://github.com/alijasin/couldya/tree/master/registry) and use **Add file**. Leave the review records to maintainers.
 4. Open a pull request. Include the task, public credit, any parent ID and digest, and explicit consent to MIT distribution and public indexing. If an agent helped, confirm that you reviewed its output and authorized this submission.
 
