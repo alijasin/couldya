@@ -22,7 +22,7 @@ export {
 } from "@couldya/protocol";
 export { createFunction, isFunction, parseFunction } from "./functions";
 export { checkFunction } from "./checkFunction";
-export { run } from "@couldya/engine";
+export { run, prepareCropPreview } from "@couldya/engine";
 export { imageRecipe, parseImageRecipe } from "./imageRecipe";
 
 /** Match declared diagnostics without changing the raw text contract for pipelines. */

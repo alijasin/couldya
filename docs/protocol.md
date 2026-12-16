@@ -65,6 +65,8 @@ The SDK emits the original v1 link for JPEG or WebP with a file cap and no other
 | `pad` | Exact size. Center the whole picture with white padding, scaling up if needed. |
 | `crop` | Exact size. Supply integer `x` and `y` from 0 to 100 to position the crop along the excess axis. Use 50 for both to center. |
 
+For a live crop, call `const preview = await prepareCropPreview(file, { signal })` once per file in a browser. Use `preview.draw(canvas, resize, format)` on each adjustment with a validated crop and call `preview.close()` when done. Abort pending preparation when replacing a file. The worker applies the same input limits as conversion and returns a thumbnail up to 1,024 pixels per side. Drawing uses the original crop coordinates on that thumbnail and limits the canvas to 512 pixels per side. This shows framing only. Fine detail can differ, especially for narrow crops. Only an explicit `run` encodes a file and checks its byte limit.
+
 The worker resizes before encoding. The optional `recipe.maxOutputKB` is a hard limit of 1–20,000 decimal KB. A miss rejects the run. JPEG and WebP try the requested quality (1–100) first, then search lower settings when capped. Defaults are 100 with a cap and 90 without. PNG always takes one attempt and has no quality option in the link. The worker makes at most nine attempts within its deadline. Encoders vary by browser. CLI and MCP execution support text utilities only.
 
 ## Portable functions

@@ -10,7 +10,7 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 - [x] Put task search and direct shortcuts first on the homepage. Check offline keyboard and mobile navigation, including the dedicated Publisher route.
 - [x] Add local task search to the SDK, web and MCP. Verify “make a picture 300x300”, “split into teams”, “list differences” and unsupported requests.
 - [x] Separate local example results from published build tests. Show author and reviewer cases through the SDK, MCP inspection and mobile scorecards.
-- [ ] Show framing while moving the crop controls. Keep the preview distinct from the final measured download.
+- [x] Show live crop framing with the public SDK. Check pixels offline on both axes and clear the measured download whenever inputs change.
 - [ ] Design optional presets for approved fields. A teacher needs three groups and duplicate removal without sending a roster. Review privacy before changing what links contain.
 - [ ] Help recipients customize a choice without editing raw JSON. Test adding a 20-pack option while preserving existing examples. Explain exactly which example needs updating when replacing a choice.
 - [ ] Add original local utilities for recurring tasks with independent cases, human examples, task keywords and agent discovery. Compare each with a direct solution. Repeat fresh-agent trials after fixes.

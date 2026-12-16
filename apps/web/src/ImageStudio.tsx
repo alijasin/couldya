@@ -3,6 +3,7 @@ import { ArrowLeft, Copy, Play } from "lucide-react";
 import {
   imageRecipe,
   parseImageRecipe,
+  prepareCropPreview,
   sampleImage,
   type createCatalog,
   type Tool,
@@ -274,6 +275,9 @@ function Editor({
                 </label>
               </div>
             )}
+            {file && recipe?.resize?.mode === "crop" && (
+              <CropPreview file={file} crop={recipe.resize} format={format} />
+            )}
             <ImagePicker
               file={file}
               onChange={(next) => {
@@ -412,5 +416,65 @@ function Share({ recipe, url }: { recipe: Recipe; url: string }) {
       <small role="status">{status}</small>
       <PackageLink tool={recipe.tool} />
     </>
+  );
+}
+
+function CropPreview({
+  file,
+  crop,
+  format,
+}: {
+  file: File;
+  crop: Extract<Resize, { mode: "crop" }>;
+  format: Recipe["format"];
+}) {
+  type Preview = Awaited<ReturnType<typeof prepareCropPreview>>;
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [ready, setReady] = useState<{ file: File; preview?: Preview }>();
+  useLayoutEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    let active: Preview | undefined;
+    prepareCropPreview(file, { signal }).then(
+      (preview) => {
+        if (signal.aborted) return preview.close();
+        active = preview;
+        setReady({ file, preview });
+      },
+      () => {
+        if (!signal.aborted) setReady({ file });
+      },
+    );
+    return () => {
+      controller.abort();
+      active?.close();
+    };
+  }, [file]);
+  const preview = ready?.file === file ? ready.preview : undefined;
+  useLayoutEffect(() => {
+    if (preview && canvas.current) {
+      try {
+        preview.draw(canvas.current, crop, format);
+      } catch {
+        setReady({ file });
+      }
+    }
+  }, [preview, crop, format, file]);
+  if (!preview)
+    return (
+      <small role="status">
+        {ready?.file === file
+          ? "Crop preview unavailable. Check the image or try converting it."
+          : "Preparing crop preview…"}
+      </small>
+    );
+  return (
+    <figure className="crop-preview">
+      <canvas ref={canvas} role="img" aria-label="Crop preview" />
+      <figcaption>
+        Crop preview · {crop.width} × {crop.height} px target. Convert to check
+        file size.
+      </figcaption>
+    </figure>
   );
 }
