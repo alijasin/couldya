@@ -3,6 +3,11 @@ import examples from "./examples.json" with { type: "json" };
 
 const invalidJSON = "Invalid JSON. Enter one complete JSON value.";
 
+const badQuote =
+  "Invalid CSV quoting. Quote the whole field and double any quotes inside it.";
+const uneven =
+  "Uneven CSV rows. Give every row the same number of fields, including empty cells.";
+
 export const fixtures = {
   "compare-lists": [
     { name: "Public fruit list example", ...examples["compare-lists"] },
@@ -40,6 +45,70 @@ export const fixtures = {
       text: "pear\n\napple\n\nplum",
       expected:
         "Found more than two lists. Remove blank lines within each list.",
+    },
+  ],
+  "csv-to-json": [
+    {
+      name: "Duplicate headers, leading zeros, large IDs and a quoted comma",
+      ...examples["csv-to-json"],
+    },
+    {
+      name: "Keeps escaped quotes and embedded CRLF in a quoted cell",
+      text: '"A""B","one\r\ntwo"\r\n"",""""\r\n',
+      expected: '[["A\\"B","one\\r\\ntwo"],["","\\""]]',
+    },
+    {
+      name: "Skips an initial BOM and preserves spaces, Unicode and trailing cells",
+      text: '\ufeff"🍐",  x ,\r,é,',
+      expected: '[["🍐","  x ",""],["","é",""]]',
+    },
+    {
+      name: "Keeps interior blank records without inventing a final row",
+      text: "a\n\nb\n",
+      expected: '[["a"],[""],["b"]]',
+    },
+    { name: "Empty input has zero rows", text: "", expected: "[]" },
+    {
+      name: "Rejects unclosed quotes",
+      text: 'a,b\n1,"private',
+      expected: badQuote,
+    },
+    {
+      name: "Rejects a quote within an unquoted field",
+      text: 'a"b',
+      expected: badQuote,
+    },
+    {
+      name: "Rejects characters after a closing quote",
+      text: '"a"b,c',
+      expected: badQuote,
+    },
+    { name: "Rejects a short row", text: "a,b\r\nc", expected: uneven },
+    {
+      name: "Rejects an extra empty column",
+      text: "a,b\nc,d,",
+      expected: uneven,
+    },
+    {
+      name: "Accepts exactly 10,000 single-cell rows",
+      text: "0\n".repeat(10000),
+      expected: "[" + Array(10000).fill('["0"]').join(",") + "]",
+    },
+    {
+      name: "Accepts a result exactly at the output limit",
+      text: "x".repeat(199994),
+      expected: '[["' + "x".repeat(199994) + '"]]',
+    },
+    {
+      name: "Rejects excess cells without partial output",
+      text: ",".repeat(10000),
+      expected:
+        "Too many CSV cells. Use at most 10,000 cells including headers.",
+    },
+    {
+      name: "Rejects oversized JSON after escaping",
+      text: "\\".repeat(100000),
+      expected: "JSON output too large. Convert fewer rows or shorter fields.",
     },
   ],
   "duplicate-lines": [

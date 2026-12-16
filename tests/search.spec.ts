@@ -18,6 +18,8 @@ test("standalone SDK searches metadata and includes local text recipes", async (
     const catalog = sdk.createCatalog(data, { storage: () => sessionStorage });
     const parity = [
       "minify JSON",
+      "convert CSV to JSON",
+      "json",
       "TIME\tword-counter",
       ".*",
       " ",
@@ -58,6 +60,10 @@ test("standalone SDK searches metadata and includes local text recipes", async (
   for (const { discovery, catalog } of found.parity)
     expect(discovery).toEqual(catalog);
   expect(found.parity[0].discovery).toEqual(["json-minifier"]);
+  expect(found.parity[1].discovery).toEqual(["csv-to-json"]);
+  expect(found.parity[2].discovery).toEqual(
+    expect.arrayContaining(["csv-to-json", "json-minifier"]),
+  );
   expect(found.parity.at(-2)?.discovery).toEqual(["duplicate-lines"]);
   expect(found.parity.at(-1)?.discovery).toEqual(["volunteer-groups"]);
   expect(found.local).toEqual(["local-sort"]);

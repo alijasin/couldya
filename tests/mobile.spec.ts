@@ -268,3 +268,40 @@ test("review duplicate lines offline on a phone without changing the list", asyn
     360,
   );
 });
+
+test("convert CSV to JSON offline on a phone and recover from malformed rows", async ({
+  page,
+  context,
+}) => {
+  await page.goto(process.env.COULDYA_URL ?? "/");
+  const search = page.getByRole("searchbox");
+  await expect(search).toBeVisible();
+  await context.setOffline(true);
+  await search.fill("convert my CSV to JSON");
+  await page.getByRole("link", { name: /CSV to JSON/ }).tap();
+  const input = page.getByLabel("Input text");
+  const output = page.getByLabel("Output");
+  const run = page.getByRole("button", { name: "Run utility" });
+  await input.fill('id,id\n0042,"A, B"');
+  await run.tap();
+  await expect(output).toHaveValue('[["id","id"],["0042","A, B"]]');
+  for (const [text, reason] of [
+    ['id,id\n0042,"private', "Invalid CSV quoting"],
+    ["id,id\nprivate", "Uneven CSV rows"],
+  ]) {
+    await input.fill(text);
+    await expect(output).toHaveCount(0);
+    await run.tap();
+    await expect(page.getByRole("alert")).toContainText(reason);
+    await expect(page.getByRole("alert")).not.toContainText("private");
+    await expect(page.getByRole("button", { name: "Copy output" })).toHaveCount(
+      0,
+    );
+  }
+  await input.fill('"first\nsecond",');
+  await run.tap();
+  await expect(output).toHaveValue('[["first\\nsecond",""]]');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+});

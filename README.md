@@ -64,6 +64,12 @@ Open [Find duplicate lines](https://alijasin.github.io/couldya/tools/duplicate-l
 
 The [package](registry/duplicate-lines.couldya.json) skips blank lines but counts their positions. It ignores surrounding whitespace and preserves case, internal spacing and Unicode spelling. Repeated entries appear in first-seen order with JSON quoting. Oversized reports return a diagnostic instead of partial results.
 
+## Convert CSV to JSON
+
+Paste comma-separated text into [CSV to JSON](https://alijasin.github.io/couldya/tools/csv-to-json/). Each row becomes an array of strings, including the first row. That keeps repeated headers in their original positions and preserves IDs such as `0012` and `9007199254740993` exactly.
+
+The [converter](registry/csv-to-json.couldya.json) accepts quoted commas, multiline cells and doubled quotes. Each row needs the same number of cells. Include the final comma if the last cell is empty. The limit is 10,000 cells, including headers.
+
 ## Minify JSON
 
 Open [JSON minifier](https://alijasin.github.io/couldya/tools/json-minifier/) and paste one JSON value. The [package](registry/json-minifier.couldya.json) checks syntax, then removes only spaces, tabs and line breaks outside strings. It keeps duplicate keys in order, preserves escapes and leaves numbers such as `9007199254740993` and `12.50` exactly as written.

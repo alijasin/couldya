@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "csv-to-json",
+  "name": "CSV to JSON",
+  "version": "1.0.0",
+  "description": "Convert comma-separated spreadsheet data to JSON row arrays. Keep headers, leading zeros and large IDs as strings. Up to 10,000 cells.",
+  "permissions": [],
+  "recipe": {
+    "kind": "script",
+    "diagnostics": [
+      {
+        "text": "Invalid CSV quoting. Quote the whole field and double any quotes inside it."
+      },
+      {
+        "text": "Uneven CSV rows. Give every row the same number of fields, including empty cells."
+      },
+      {
+        "text": "Too many CSV cells. Use at most 10,000 cells including headers."
+      },
+      {
+        "text": "JSON output too large. Convert fewer rows or shorter fields."
+      }
+    ],
+    "source": "const badQuote = 'Invalid CSV quoting. Quote the whole field and double any quotes inside it.';\nconst uneven = 'Uneven CSV rows. Give every row the same number of fields, including empty cells.';\nconst tooMany = 'Too many CSV cells. Use at most 10,000 cells including headers.';\nconst tooLarge = 'JSON output too large. Convert fewer rows or shorter fields.';\n\n// Keep the first row as data. Only a leading byte order mark is skipped.\nlet i = text.charCodeAt(0) === 0xfeff ? 1 : 0;\nconst rows = [];\nlet width;\nlet cells = 0;\nlet size = 2;\nwhile (i < text.length) {\n  const row = [];\n  for (;;) {\n    if (++cells > 10000) return tooMany;\n    if (text[i] === '\"') {\n      const start = ++i;\n      for (;;) {\n        const end = text.indexOf('\"', i);\n        if (end < 0) return badQuote;\n        i = end + 1;\n        if (text[i] !== '\"') {\n          row.push(text.slice(start, end).replace(/\"\"/g, '\"'));\n          break;\n        }\n        i++;\n      }\n    } else {\n      const start = i;\n      while (i < text.length && text[i] !== ',' && text[i] !== '\\n' && text[i] !== '\\r') {\n        if (text[i] === '\"') return badQuote;\n        i++;\n      }\n      row.push(text.slice(start, i));\n    }\n    if (text[i] !== ',') break;\n    i++;\n  }\n\n  if (i < text.length) {\n    if (text[i] === '\\r') i++;\n    else if (text[i] !== '\\n') return badQuote;\n    if (text[i] === '\\n') i++;\n  }\n  if (width === undefined) width = row.length;\n  if (row.length !== width) return uneven;\n  const encoded = JSON.stringify(row);\n  size += encoded.length + (rows.length ? 1 : 0);\n  if (size > 200000) return tooLarge;\n  rows.push(encoded);\n}\nreturn '[' + rows.join(',') + ']';"
+  }
+}

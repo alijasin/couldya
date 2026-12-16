@@ -121,6 +121,7 @@ test("fresh MCP client finds, inspects and runs shared text examples offline", a
       "reading time",
       "shared items",
       "duplicate lines",
+      "csv to json",
     ]) {
       const result = await client.callTool({
         name: "search",
@@ -692,6 +693,10 @@ test("MCP flags only exact script diagnostics and never echoes private invalid i
     });
     await minify('["' + marker + '",]', message, { message, syntax: "json" });
     await minify("  " + JSON.stringify(message), JSON.stringify(message));
+    const csv = await checked("csv-to-json");
+    const uneven =
+      "Uneven CSV rows. Give every row the same number of fields, including empty cells.";
+    await csv("id,city\r\n" + marker, uneven, { message: uneven });
     const duplicates = await checked("duplicate-lines");
     const limit = "Too many entries. Use at most 5,000 nonblank lines.";
     await duplicates((marker + "\n").repeat(5001), limit, { message: limit });
