@@ -19,6 +19,7 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 - [x] Convert CSV to JSON rows without coercing IDs or dropping repeated headers. Check offline recovery, SDK and MCP discovery, quoting, row widths and limits.
 - [x] Respect explicit conversion direction in task search across the SDK, web and MCP. Preserve unordered keyword search and prevent Enter opening a reversed match.
 - [x] Format JSON for review with exact token preservation. Check expansion limits, offline mobile correction, MCP discovery and an SDK round trip through the minifier.
+- [x] Recognize natural requests to format or compact JSON in task mode. Check literal priority, unsupported constraints, mobile keyboard selection and MCP match explanations.
 - [ ] Add original local utilities for recurring tasks with independent cases, human examples, task keywords and agent discovery. Compare each with a direct solution. Repeat fresh-agent trials after fixes.
 
 - [ ] Start on the homepage with a task in mind. Check that a first-time visitor can find a tool, understand what stays local and tell how to create or share a variation. Record where they hesitate on phone and desktop.

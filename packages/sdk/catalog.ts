@@ -145,6 +145,22 @@ function directionalCandidates<T extends Searchable>(
   });
 }
 
+// Match the whole request so unsupported qualifiers can't disappear.
+function normalizeJsonTask(phrase: string) {
+  const request = phrase
+    .replace(/\s+/g, " ")
+    .replace(/^(?:can you |could you )?(?:please )?/, "")
+    .replace(/ please$/, "")
+    .replace(/\b(?:my|this|the) json\b/, "json");
+  if (
+    /^(?:(?:pretty[ -]?print|beautify) json|make json readable)$/.test(request)
+  )
+    return "format json";
+  if (request === "compact json" || request === "make json compact")
+    return "minify json";
+  return phrase;
+}
+
 /** Literal results win. Otherwise match every remaining English task word, locally. */
 export function searchTasks<T extends Searchable>(
   entries: readonly T[],
@@ -166,10 +182,12 @@ export function searchTasks<T extends Searchable>(
     };
   if (query.length > 512) return none;
   let dimensions: { width: number; height: number } | undefined;
-  let phrase = query
-    .trim()
-    .toLowerCase()
-    .replace(/[?.!]$/, "");
+  let phrase = normalizeJsonTask(
+    query
+      .trim()
+      .toLowerCase()
+      .replace(/[?.!]$/, ""),
+  );
   const size = /\b(\d{1,5})\s*(?:x|×|by)\s*(\d{1,5})(?:\s*px)?\b/;
   const pair = phrase.match(size);
   if (pair) {

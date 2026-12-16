@@ -538,6 +538,20 @@ test("task search is explicit and separates requested dimensions from unchanged 
       expect(await search("convert my CSV to JSON", "task")).toMatchObject({
         tools: [{ id: "csv-to-json" }],
       });
+      expect(await search("pretty-print JSON")).toMatchObject({ tools: [] });
+      for (const q of ["pretty-print JSON", "make JSON readable"]) {
+        expect(await search(q, "task")).toMatchObject({
+          tools: [{ id: "json-formatter" }],
+          match: { matchedBy: "task", terms: ["format", "json"] },
+        });
+      }
+      expect(await search("compact JSON", "task")).toMatchObject({
+        tools: [{ id: "json-minifier" }],
+        match: { matchedBy: "task", terms: ["minify", "json"] },
+      });
+      expect(await search("beautify JSON with comments", "task")).toMatchObject(
+        { tools: [], match: { matchedBy: "none" } },
+      );
       const query = "make a picture 300x300";
       expect(await search(query)).toMatchObject({ images: [] });
       const result = await search(query, "task");

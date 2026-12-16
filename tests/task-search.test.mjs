@@ -73,3 +73,49 @@ test("task search checks direction before both matching paths without changing k
     [],
   );
 });
+
+test("JSON task phrases require a complete request and descriptive metadata", () => {
+  const pretty = { id: "alpha", name: "Review", description: "Format JSON" };
+  const small = { id: "beta", name: "Shrink", description: "Minify JSON" };
+  const tools = [pretty, small, image];
+  for (const query of [
+    "pretty-print JSON",
+    "can you make my JSON readable?",
+    "BEAUTIFY JSON",
+    "prettyprint JSON",
+    "compact JSON",
+    "make this JSON compact",
+  ]) {
+    const compact = query.includes("compact");
+    assert.deepEqual(searchMetadata(tools, query), []);
+    assert.deepEqual(
+      searchTasks(tools, query),
+      {
+        matches: [compact ? small : pretty],
+        matchedBy: "task",
+        terms: [compact ? "minify" : "format", "json"],
+      },
+      query,
+    );
+  }
+  for (const query of [
+    "readable",
+    "compact",
+    "make a photo readable",
+    "beautify CSS",
+    "pretty-print JSON with comments",
+    "compact JSON under 10 KB",
+    "make JSON readable and sort keys",
+  ]) {
+    assert.equal(searchTasks(tools, query).matchedBy, "none", query);
+  }
+  const exact = {
+    id: "other",
+    name: "Beautify JSON",
+    description: "Local package",
+  };
+  assert.deepEqual(searchTasks([...tools, exact], "beautify JSON").matches, [
+    exact,
+  ]);
+  assert.deepEqual(searchTasks([image], "compact JSON").matches, []);
+});

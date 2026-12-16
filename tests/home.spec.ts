@@ -45,6 +45,33 @@ test.describe("phone home", () => {
     hasTouch: true,
     viewport: { width: 360, height: 800 },
   });
+  test("offline JSON task phrases explain the match before keyboard or touch selection", async ({
+    page,
+    context,
+  }) => {
+    await page.goto(site);
+    const search = page.getByRole("searchbox");
+    await expect(search).toBeVisible();
+    await context.setOffline(true);
+    await search.fill("make JSON readable");
+    await expect(page.getByRole("note")).toContainText("format · json");
+    await search.fill("pretty-print JSON with comments");
+    await expect(page.getByRole("status")).toHaveText("No matching utilities");
+    await search.press("Enter");
+    await expect(search).toBeFocused();
+    await search.fill("pretty-print JSON");
+    await search.press("Enter");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "JSON formatter" }),
+    ).toBeVisible();
+    await page.goBack();
+    await search.fill("compact JSON");
+    await expect(page.getByRole("note")).toContainText("minify · json");
+    await page.getByRole("link", { name: /JSON minifier/ }).tap();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "JSON minifier" }),
+    ).toBeVisible();
+  });
   test("offline conversion direction prevents opening the wrong tool with Enter", async ({
     page,
     context,
