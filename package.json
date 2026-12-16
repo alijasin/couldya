@@ -1,10 +1,11 @@
 {
   "name": "couldya",
   "private": true,
-  "version": "0.9.16",
+  "version": "0.9.17",
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "check:task": "node scripts/check-task.mjs",
     "check:contribution": "node scripts/check-contribution.mjs",
     "dev": "npm run build:api && vite",
     "build": "npm test && npm run build:api && tsc --noEmit && node --test registry/quality.test.mjs && vite build && node registry/pages.mjs",

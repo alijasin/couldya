@@ -1211,3 +1211,56 @@ details.function-source[open] {
     padding-top: 20px;
   }
 }
+
+.task-links {
+  margin: 28px 0;
+}
+.task-links > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.task-links a {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  display: flex;
+  gap: 14px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  font-weight: 650;
+}
+.task-links a:hover {
+  border-color: var(--accent);
+}
+.task-links svg {
+  flex: none;
+}
+.task-guide ol {
+  padding-left: 1.3em;
+  line-height: 1.5;
+}
+.task-guide li {
+  margin-bottom: 8px;
+}
+.task-guide textarea {
+  width: 100%;
+  min-height: 7em;
+  margin: 12px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.proposal {
+  margin: 16px 0;
+}
+.proposal label {
+  display: grid;
+  gap: 6px;
+  margin-block: 12px;
+}
+.proposal small {
+  overflow-wrap: anywhere;
+}

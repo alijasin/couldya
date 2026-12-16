@@ -103,6 +103,9 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 
 ### Sharing and search
 
+- [x] Generate reviewed task pages, a public task index, MCP inspect links and sitemap entries. Start with photo submissions, square portraits and volunteer teams. Give recipients copyable instructions and creators an offline proposal draft.
+- [ ] Repeat the unbranded JPEG discovery trial after checking index coverage. Compare the chosen page with the original 175 KB baseline. Test whether a recipient can follow the shared instructions without coaching.
+
 - [ ] Make creating, sharing and remixing easy to find on the homepage. Demonstrate a complete handoff with a working example and a clear way to change the settings.
 - [ ] Test one-to-many sharing with an organizer who already sends file requirements. See whether multiple recipients succeed with the same link and whether anyone passes on a variation. Use voluntary feedback without tracking shared links.
 - [x] Generate a static homepage with direct utility links and an agent setup link. Test navigation without JavaScript and verify sitemap coverage.
@@ -135,6 +138,8 @@ Use this for concrete work and feedback. The [roadmap](ROADMAP.md) covers the lo
 - [ ] Test vocabulary with new users. Try “function” for a reusable tool and “preset” for its saved settings. Preserve existing protocol fields and URLs.
 
 ## v1.x and beyond
+
+- [ ] v2.0 experiment: expose curated unsolved tasks to agents with public acceptance examples, reuse checks and a way to propose solutions. Exclude private queries. Decide on incentives separately.
 
 - [ ] Use a requested utility to test agent-assisted package creation, local validation and a human-reviewed GitHub submission.
 - [ ] Explore portable identity as a utility. Decide what a user can export between clients and how to keep identity optional.

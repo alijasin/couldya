@@ -9,6 +9,14 @@ A link or a local save is enough for personal use. A listing adds a permanent pa
 
 A maintainer reviews the request, checks attribution and tests additional inputs. Acceptance depends on a useful distinct task, understandable code, reproducible examples and compatible rights. Credit records the stated contributor. It does not authenticate identity.
 
+## Propose a task page
+
+Every approved utility gets a tool page. For a job people regularly pass to others, open **Request a public listing → Draft a task page** on the unlisted function. Enter a concrete title and two instructions. Check the generated JSON, including the package description, for private information. Paste it into the pull request description for separate review. Drafting alone sends nothing.
+
+For an existing shared tool, use one entry from [tasks.json](registry/tasks.json) as a template. From a built checkout, run `npm run check:task < proposal.json` in a shell with stdin redirection. The checker validates one proposal against the built catalog and flags duplicate slugs and destinations. It does not publish. For a new function, the browser draft checks against the previewed package before it enters the catalog.
+
+Maintainers should try the proposed handoff, check that the instructions and limits match the output, confirm consent, and add only distinct approved proposals to `registry/tasks.json`. Keep slugs stable. No form values, files, private links or keyword variants. A public page is eligible for discovery, with no ranking guarantee.
+
 ## Maintainer review
 
 Use a trusted checkout of master with the [local build](README.md#verify-and-build). Inspect the diff as data. Reject unrelated changes, links, private examples, misleading metadata or missing consent. Never run a contributor's checkout, scripts or build configuration for this check. Save the single JSON file separately and run

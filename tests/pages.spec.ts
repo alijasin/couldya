@@ -47,9 +47,35 @@ test.describe("indexable shared pages", () => {
       },
       await map.text(),
     );
-    expect(urls).toEqual(
-      tools.map((tool) => canonical + "tools/" + tool.id + "/"),
-    );
+    const index = await request.get(site + "api/v1/discovery.json");
+    const discovery = await index.json();
+    const tasks: import("@couldya/sdk").TaskPage[] = await (
+      await request.get(new URL(discovery.links.tasks, index.url()).href)
+    ).json();
+    expect(urls).toEqual([
+      ...tools.map((tool) => canonical + "tools/" + tool.id + "/"),
+      ...tasks.map((t) => canonical + t.path),
+    ]);
+    expect(tasks.length).toBeGreaterThanOrEqual(3);
+    for (const task of tasks) {
+      await page.goto(site);
+      const link = page.getByRole("link", { name: task.title, exact: true });
+      await expect(link).toHaveAttribute("href", "./" + task.path);
+      await link.click();
+      await expect(page.locator("h1")).toHaveText(task.title);
+      await expect(page.locator("link[rel=canonical]")).toHaveAttribute(
+        "href",
+        canonical + task.path,
+      );
+      await expect(page.locator("meta[name=description]")).toHaveAttribute(
+        "content",
+        task.summary,
+      );
+      await expect(page.locator("ol li")).toHaveText(task.steps);
+      await expect(
+        page.locator("meta[http-equiv=Content-Security-Policy]"),
+      ).toHaveAttribute("content", /connect-src 'none'/);
+    }
     await page.goto(site);
     await expect(
       page.getByRole("link", { name: "Connect an agent" }),

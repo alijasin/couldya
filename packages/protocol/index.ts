@@ -16,6 +16,18 @@ export const steps = [
   "uppercase",
   "lowercase",
 ] as const;
+// Editorial fields only. Runtime form values and arbitrary destinations are excluded.
+export const taskPageSchema = z.strictObject({
+  slug: z
+    .string()
+    .max(64)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  toolId: z.string().min(1).max(64),
+  title: z.string().trim().min(1).max(80),
+  summary: z.string().trim().min(1).max(200),
+  steps: z.array(z.string().trim().min(1).max(240)).min(2).max(5),
+  recipeHash: z.string().max(80).optional(),
+});
 const format = z.enum(["webp", "jpeg", "png"]);
 export const maxOutputKB = z.number().int().min(1).max(20_000);
 const side = z.number().int().min(1).max(maxImageSide);

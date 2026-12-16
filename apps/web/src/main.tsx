@@ -32,6 +32,8 @@ import { Guide, Checks } from "./Guide";
 import { Scorecard } from "./Scorecard";
 import { CatalogFilters } from "./CatalogFilters";
 import logo from "../assets/icon.svg";
+import tasks from "@couldya/registry/tasks";
+import { TaskGuide } from "./TaskGuide";
 import registry from "@couldya/registry";
 import text from "@couldya/registry/starter";
 import "@fontsource-variable/dm-sans";
@@ -75,7 +77,16 @@ function toolLink(id: string) {
   };
 }
 
+function currentTask() {
+  if (location.hash.startsWith("#/")) return;
+  return tasks.find(
+    (t) => new URL(t.path, home).pathname === location.pathname,
+  );
+}
+
 function route() {
+  const task = currentTask();
+  if (task) return task.route;
   if (location.hash.startsWith("#/")) return location.hash;
   return landing && location.pathname !== home.pathname
     ? "#/catalog/" + landing
@@ -124,11 +135,7 @@ function App() {
     const change = () => {
       if (lastUrl.current === location.href) return;
       // Leave a permanent page via the usual hash routes without a reload.
-      if (
-        landing &&
-        location.hash.startsWith("#/") &&
-        location.pathname !== home.pathname
-      )
+      if (location.hash.startsWith("#/") && location.pathname !== home.pathname)
         history.replaceState(null, "", new URL(location.hash, home));
       lastUrl.current = location.href;
       const next = route();
@@ -201,6 +208,7 @@ function App() {
   const listing = isShared
     ? registry.listings.find((l) => l.id === current.id)
     : undefined;
+  const task = currentTask();
   const title = image
     ? "Image recipe"
     : tool
@@ -214,9 +222,10 @@ function App() {
           : "What do you want to do?";
   useEffect(() => {
     document.title =
-      (custom && !listing ? "Local function" : (tool?.name ?? title)) +
+      (task?.title ??
+        (custom && !listing ? "Local function" : (tool?.name ?? title))) +
       " · Couldya";
-  }, [title, tool, custom, listing]);
+  }, [title, tool, custom, listing, task]);
   const header = (
     <header>
       <div className="wrap">
@@ -278,6 +287,7 @@ function App() {
         <ImageStudio
           key={visit}
           page={page}
+          task={task}
           converter={converter}
           home={home}
           syncRecipe={syncRecipe}
@@ -313,10 +323,10 @@ function App() {
           }
         >
           <div>
-            <h1>{current || custom ? tool?.name : title}</h1>
+            <h1>{task?.title ?? (current || custom ? tool?.name : title)}</h1>
             <p>
               {current || custom
-                ? tool?.description
+                ? (task?.summary ?? tool?.description)
                 : draft
                   ? "Try the utility before adding it to your browser."
                   : catalog
@@ -407,6 +417,7 @@ function App() {
               )}
             </section>
             <aside>
+              {task && <TaskGuide task={task} home={home} />}
               <section className="panel details">
                 <Checks tool={tool} />
                 {tool.recipe.kind === "image" && (
@@ -607,6 +618,42 @@ function App() {
                     <ArrowRight />
                   </button>
                 </div>
+                {start && (
+                  <section className="task-links">
+                    <h2>Ready to share</h2>
+                    <div>
+                      {tasks.map((t) => (
+                        <a
+                          key={t.slug}
+                          href={new URL(t.path, home).href}
+                          onClick={(e) => {
+                            if (!import.meta.env.PROD) {
+                              e.preventDefault();
+                              location.hash = t.route;
+                              return;
+                            }
+                            if (
+                              e.button ||
+                              e.metaKey ||
+                              e.ctrlKey ||
+                              e.shiftKey ||
+                              e.altKey
+                            )
+                              return;
+                            e.preventDefault();
+                            history.pushState(null, "", new URL(t.path, home));
+                            lastUrl.current = location.href;
+                            setPage({ page: t.route, visit: visit + 1 });
+                            window.scrollTo(0, 0);
+                          }}
+                        >
+                          {t.title}
+                          <ArrowRight size={17} />
+                        </a>
+                      ))}
+                    </div>
+                  </section>
+                )}
                 {start && (
                   <div className="import-head">
                     <h2>Import a package</h2>

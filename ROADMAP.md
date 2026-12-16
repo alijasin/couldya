@@ -83,6 +83,8 @@ Stay on 1.x while we establish reach. Keep shipping useful releases, fixing fail
 
 Open publishing to people and agents with creator identities, provenance, automated reviews, community feedback, versioning, forks and permission controls. Explore optional tips and paid utilities under the founding principles.
 
+Explore a machine-readable list of unsolved tasks for creators and agents. Start with curated public requests, a reproducible example and acceptance checks. Keep private searches and user inputs out of the list. Validate demand and repeat use before considering compensation.
+
 Success means outside contributors publish more useful utilities than the maintainers do.
 
 ## v3.0 — Compose workflows

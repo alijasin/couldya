@@ -7,16 +7,19 @@ import {
   sampleImage,
   type createCatalog,
   type Tool,
+  type TaskPage,
   type Resize,
 } from "@couldya/sdk";
 import { ImagePicker, Result, Sample, useExecution } from "./Runner";
 import { PackageLink, PrivacyBadge } from "./ui";
 import examples from "@couldya/registry/examples";
 import { Scorecard } from "./Scorecard";
+import { TaskGuide } from "./TaskGuide";
 import { Checks } from "./Guide";
 
 type Recipe = ReturnType<typeof imageRecipe>;
 type Props = {
+  task?: TaskPage;
   converter?: { tool: Tool; catalog: ReturnType<typeof createCatalog> };
   home: URL;
   syncRecipe: (hash: string, push: boolean) => void;
@@ -61,6 +64,7 @@ function Editor({
   home,
   initial,
   syncRecipe,
+  task,
   converter,
 }: Props & { initial?: Recipe }) {
   const resize = initial?.resize;
@@ -135,23 +139,28 @@ function Editor({
   // Give a remix one history entry. Later edits update it in place.
   const changed = useRef(false);
   const hash = recipe?.hash ?? "#/image";
+  const activeTask =
+    !changed.current && task?.route === hash ? task : undefined;
   useLayoutEffect(() => {
     if (initial && !changed.current && hash === initial.hash) return;
+    if (task) document.title = "Image recipe · Couldya";
     syncRecipe(hash, !!initial && !changed.current);
     changed.current = true;
-  }, [hash, initial?.hash, syncRecipe]);
+  }, [hash, initial?.hash, syncRecipe, task]);
   return (
     <main className="wrap studio">
       <a className="back" href={converter ? "#/catalog" : "#/"}>
-        <ArrowLeft size={16} /> {converter ? "Back to catalog" : "Publisher"}
+        <ArrowLeft size={16} /> {converter ? "Back to catalog" : "Home"}
       </a>
       <div className="head">
         <div>
-          <h1>Image converter</h1>
+          <h1>{activeTask?.title ?? "Image converter"}</h1>
           <p>
-            {initial && !converter
-              ? "Change any setting to make your own version."
-              : "Resize and compress on this device."}
+            {activeTask
+              ? activeTask.summary
+              : initial && !converter
+                ? "Change any setting to make your own version."
+                : "Resize and compress on this device."}
           </p>
         </div>
       </div>
@@ -346,6 +355,7 @@ function Editor({
           )}
         </section>
         <aside>
+          {activeTask && <TaskGuide task={activeTask} home={home} />}
           <section className="panel details">
             <h2>Share this recipe</h2>
             <p>
@@ -362,7 +372,7 @@ function Editor({
               <p>Check your settings to share.</p>
             )}
             <hr />
-            <h3>Unlisted</h3>
+            <h3>{activeTask ? "Settings link" : "Unlisted"}</h3>
             <small>
               Sharing a link doesn’t add a recipe to the catalog. Public
               listings require separate review.

@@ -6,6 +6,7 @@ import {
   editChoice,
   isFunction,
   parsePackage,
+  prepareTaskPage,
   run,
   validateValues,
   maxText,
@@ -301,6 +302,70 @@ export function FunctionRunner({ tool, listing }: Props) {
   );
 }
 
+function TaskProposal({ tool }: { tool: FunctionTool }) {
+  const [title, setTitle] = useState("");
+  const [first, setFirst] = useState("");
+  const [second, setSecond] = useState("");
+  const ready = title.trim() && first.trim() && second.trim();
+  const proposal = {
+    slug: tool.id,
+    toolId: tool.id,
+    title: title.trim(),
+    summary: tool.description,
+    steps: [first.trim(), second.trim()],
+  };
+  const page = ready ? prepareTaskPage(proposal, [tool]) : null;
+  return (
+    <details className="proposal">
+      <summary>Draft a task page</summary>
+      <p>
+        Optional. Describe a real use for this function. Only use public
+        details. Your form inputs and results are excluded.
+      </p>
+      <label>
+        Task title
+        <input
+          maxLength={80}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Plan label sheets for an event"
+        />
+      </label>
+      <label>
+        What to enter
+        <input
+          maxLength={240}
+          value={first}
+          onChange={(e) => setFirst(e.target.value)}
+        />
+      </label>
+      <label>
+        How to use the result
+        <input
+          maxLength={240}
+          value={second}
+          onChange={(e) => setSecond(e.target.value)}
+        />
+      </label>
+      {page && (
+        <>
+          <small>Proposed path · /{page.path} · Unpublished</small>
+          <p>
+            Check the description and steps, then include this JSON in your
+            listing request for separate review.
+          </p>
+          <textarea
+            aria-label="Task proposal JSON"
+            readOnly
+            value={JSON.stringify(proposal, null, 2)}
+            onFocus={(e) => e.target.select()}
+          />
+        </>
+      )}
+    </details>
+  );
+}
+
 export function FunctionActions({
   tool,
   home,
@@ -411,6 +476,7 @@ export function FunctionActions({
               </code>
             </p>
           )}
+          {!dirty && <TaskProposal key={initial} tool={tool} />}
           <label className="toggle">
             <input
               type="checkbox"

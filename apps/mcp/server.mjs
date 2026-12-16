@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 import { getDiagnosticDetails } from "@couldya/sdk/diagnostics";
+import tasks from "@couldya/registry/tasks" with { type: "json" };
 import { imageRecipe } from "@couldya/sdk/imageRecipe";
 import {
   imageOptions,
@@ -58,7 +59,7 @@ function createServer(index, enabled) {
     "search",
     {
       description:
-        "Search before creating. Find text tools, image converters and reviewed browser functions by keywords in name, ID, description or reviewed keywords. Use mode 'task' for ordinary English requests including image dimensions. Omit query to list all. Inspect a match for the shareable URL and checks.",
+        "Search before creating. Find text tools, image converters and reviewed browser functions by keywords in name, ID, description or reviewed keywords. Use mode 'task' for ordinary English requests including image dimensions. Omit query to list all. Inspect a match for shareable task pages, its URL and checks.",
       inputSchema: input({
         query: z.string().max(512).optional(),
         mode: z.enum(["literal", "task"]).optional(),
@@ -113,6 +114,13 @@ function createServer(index, enabled) {
       const checks = await qualityForBuild(tool, evidence, index);
       return json({
         ...entry,
+        taskPages: tasks
+          .filter((t) => t.toolId === entry.id)
+          .map((t) => ({
+            title: t.title,
+            summary: t.summary,
+            url: "https://alijasin.github.io/couldya/" + t.path,
+          })),
         execution: index.execution,
         url: "https://alijasin.github.io/couldya/tools/" + entry.id + "/",
         ...(form && {

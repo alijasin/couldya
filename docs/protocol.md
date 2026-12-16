@@ -279,3 +279,9 @@ Save this as `line-sorter.couldya.json`, open Publisher, select the file and pre
 | [local](../apps/local) | Shared local artifact checks and offline browser execution for the [CLI](../apps/cli) and [MCP server](../apps/mcp) |
 
 Run `npm run build:api` from the root to regenerate `registry/generated/api/v1/` without building the React app. Restart `npm run dev` after registry changes. Workspace packages are local source packages. Use the full build for CLI and MCP execution.
+
+## Reviewed task pages
+
+Follow `links.tasks` relative to the discovery URL to get a JSON array. Resolve each `path` against the site root (including the project subpath). MCP `inspect` returns absolute links in `taskPages`. Select by title and constraints and check the underlying `toolId` against discovery. Visiting a specific path reveals the task to the host. Ordinary in-app navigation works offline after the initial load.
+
+`prepareTaskPage(proposal, tools)` accepts a slug, toolId, title, summary and two to five steps. Use a validated catalog or a candidate tool array. Only the image converter can include an optional canonical `recipeHash` from `imageRecipe`. The SDK derives the relative page path and local route. This is a local preview. It neither runs the tool nor publishes anything. Published converter evidence does not certify individual presets. A task page may document a form but cannot set its inputs.

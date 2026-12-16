@@ -1,0 +1,34 @@
+[
+  {
+    "slug": "compress-jpeg-to-175kb",
+    "toolId": "image-converter",
+    "title": "Compress a JPEG to 175 KB or less",
+    "summary": "Keep the original width and height for a photo submission. The file must fit within 175,000 bytes.",
+    "recipeHash": "#/image/v1/jpeg/175",
+    "steps": [
+      "Choose a photo and leave the dimensions unchanged.",
+      "Compress and check the measured size before downloading. If the photo cannot fit, try a less detailed image."
+    ]
+  },
+  {
+    "slug": "resize-photo-to-300x300",
+    "toolId": "image-converter",
+    "title": "Resize a profile photo to 300 × 300 pixels",
+    "summary": "Make a square JPEG for a team directory. Adjust the crop to keep your face in frame without stretching the image.",
+    "recipeHash": "#/image/v2/jpeg/any/auto/300x300/crop/50/50",
+    "steps": [
+      "Choose a photo and check the square preview. Move the crop if the subject is off center.",
+      "Convert the photo and check the 300 × 300 dimensions before downloading. There is no file size cap."
+    ]
+  },
+  {
+    "slug": "split-volunteers-into-teams",
+    "toolId": "volunteer-groups",
+    "title": "Split volunteers into balanced teams",
+    "summary": "Give coordinators the same rotation method without sharing a roster. Team sizes differ by at most one person.",
+    "steps": [
+      "Paste one name per line and choose between two and eight groups. Keep duplicates if different people share a name.",
+      "Run the function. With five people and two groups, positions 1, 3 and 5 go together, as do 2 and 4. The order is predictable, not random."
+    ]
+  }
+]

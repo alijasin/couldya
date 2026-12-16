@@ -58,6 +58,12 @@ plum
 
 Only the first list contains `pear`, only the second contains `plum`, and both contain `apple`. The [package](registry/compare-lists.couldya.json) trims each line and matches the remaining text exactly, including case and internal spaces. Repeated items appear once, in first-seen order. Shared items follow the first list's order. One or more blank lines separate the lists.
 
+## Share a task
+
+Choose **Ready to share** on the homepage. Try a [175 KB photo submission](https://alijasin.github.io/couldya/tasks/compress-jpeg-to-175kb/), a [300 × 300 profile photo](https://alijasin.github.io/couldya/tasks/resize-photo-to-300x300/) or [volunteer teams](https://alijasin.github.io/couldya/tasks/split-volunteers-into-teams/). Copy instructions to send the same public requirements to several people. Each person supplies their own data locally. Editing image settings creates an unlisted recipe link.
+
+Agents can discover [reviewed tasks](https://alijasin.github.io/couldya/api/v1/tasks.json) or use MCP inspection. Creators can [draft a task page](CONTRIBUTING.md#propose-a-task-page) before requesting review.
+
 ## Review duplicate lines
 
 Open [Find duplicate lines](https://alijasin.github.io/couldya/tools/duplicate-lines/) and paste up to 5,000 nonblank entries, one per line. The report keeps the original positions visible without sorting or changing your list. For example, `"Mina" × 3 · lines 1, 5, 6` means you can check all three entries before deciding what to remove.

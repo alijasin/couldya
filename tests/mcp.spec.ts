@@ -69,6 +69,17 @@ test("read-only MCP exposes metadata and checks without a browser or run permiss
         "inspect",
         "search",
       ]);
+      const image = await client.callTool({
+        name: "inspect",
+        arguments: { id: "image-converter" },
+      });
+      expect(image.structuredContent).toMatchObject({
+        taskPages: expect.arrayContaining([
+          expect.objectContaining({
+            url: "https://alijasin.github.io/couldya/tasks/resize-photo-to-300x300/",
+          }),
+        ]),
+      });
       const found = await client.callTool({ name: "search", arguments: {} });
       const { tools, runEnabled } = found.structuredContent as SearchResult;
       expect(runEnabled).toBe(false);

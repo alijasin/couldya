@@ -9,6 +9,8 @@ import { discoveryEntry, packageSchema, parsePackage } from "@couldya/protocol";
 import { createHash } from "node:crypto";
 import { runnerDigest } from "./runner-build.ts";
 import { reviewedListings } from "./review.mjs";
+import { prepareTaskPage } from "@couldya/sdk/tasks";
+import proposals from "./tasks.json" with { type: "json" };
 import reviews from "./reviews.json" with { type: "json" };
 const root = new URL("./", import.meta.url);
 const api = new URL("./generated/api/v1/", root);
@@ -39,6 +41,16 @@ const entries = tools.map((tool) => {
   writeFileSync(new URL(entry.manifest, api), raw);
   return entry;
 });
+const tasks = proposals.map((raw) => prepareTaskPage(raw, tools));
+if (
+  new Set(tasks.map((t) => t.slug)).size !== tasks.length ||
+  new Set(tasks.map((t) => t.route)).size !== tasks.length
+)
+  throw Error("Duplicate task page or destination.");
+writeFileSync(
+  new URL("tasks.json", api),
+  JSON.stringify(tasks, null, 2) + "\n",
+);
 const discovery = {
   version: 1,
   runnerBuild: runnerDigest(),
@@ -50,6 +62,7 @@ const discovery = {
   },
   links: {
     catalog: "./catalog.json",
+    tasks: "./tasks.json",
     sdk: "./sdk.js",
     schema: "./package.schema.json",
     examples: "./examples.json",
