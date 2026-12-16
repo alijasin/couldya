@@ -82,7 +82,9 @@ Setup builds and checks the local artifacts, then prints a configuration with ab
 
 Try “Give me a link for a 300 × 300 JPEG up to 100 KB with white padding.” The agent can call `create_image_link` and return [this preset](https://alijasin.github.io/couldya/#/image/v2/jpeg/100/auto/300x300/pad). You choose the photo in your browser. The agent needs only the settings.
 
-For an existing function, try asking “Find a local way to split students into teams and give me its page.” To create one, try “Make a ten-group allocator using `create_function`. Give me the link with two made-up examples.” The tool validates the package and returns an unlisted link. It cannot run new code. Review and test in the browser. The agent host sees the full package.
+Try “Give me a link to split volunteers into ten groups. I’ll enter the names myself.” An agent can search for teams, inspect Volunteer groups and call `add_choice` to extend its menu. Open the unlisted link, select 10 and try a made-up roster first. The original code stays unchanged, so a new option needs its own check. The host sees the public option and the package in the returned link. Keep names in the browser.
+
+For a new function, `create_function` validates a package with synthetic examples and returns an unlisted link. Review and test it in the browser.
 
 Try asking the connected agent to “Find a utility to minify JSON, inspect its checks, then run it on `[ 9007199254740993, 12.50 ]`.” Expect `[9007199254740993,12.50]`. The agent host can see the input and result. Use synthetic data when testing. See [MCP access and privacy](docs/protocol.md#local-mcp) for the approval model.
 

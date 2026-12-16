@@ -5,6 +5,8 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { parseFunction } from "@couldya/sdk/functions";
+import { manifestSha256 } from "@couldya/sdk/catalog";
 import type { DiscoveryEntry } from "@couldya/sdk";
 
 const marker = "SYNTHETIC_PRIVATE_INPUT";
@@ -60,7 +62,13 @@ test("read-only MCP exposes metadata and checks without a browser or run permiss
     async (client) => {
       expect(
         (await client.listTools()).tools.map((t) => t.name).sort(),
-      ).toEqual(["create_function", "create_image_link", "inspect", "search"]);
+      ).toEqual([
+        "add_choice",
+        "create_function",
+        "create_image_link",
+        "inspect",
+        "search",
+      ]);
       const found = await client.callTool({ name: "search", arguments: {} });
       const { tools, runEnabled } = found.structuredContent as SearchResult;
       expect(runEnabled).toBe(false);
@@ -98,6 +106,7 @@ test("fresh MCP client finds, inspects and runs all three text examples offline"
   await session(true, async (client) => {
     const tools = (await client.listTools()).tools;
     expect(tools.map((t) => t.name).sort()).toEqual([
+      "add_choice",
       "create_function",
       "create_image_link",
       "inspect",
@@ -191,6 +200,7 @@ test("MCP rejects stale pins, invalid input and stale evidence without echoing t
     api + "discovery.json",
     api + "sdk.js",
     manifest,
+    api + "manifests/volunteer-groups.json",
     report,
   ]) {
     mkdirSync(dirname(file(name)), { recursive: true });
@@ -204,6 +214,22 @@ test("MCP rejects stale pins, invalid input and stale evidence without echoing t
         (await client.callTool({ name: "inspect", arguments: { id } }))
           .structuredContent as DiscoveryEntry & { quality: unknown };
       const { manifestSha256 } = await inspect();
+      const parent = (
+        await client.callTool({
+          name: "inspect",
+          arguments: { id: "volunteer-groups" },
+        })
+      ).structuredContent as DiscoveryEntry;
+      const remix = () =>
+        client.callTool({
+          name: "add_choice",
+          arguments: {
+            id: parent.id,
+            manifestSha256: parent.manifestSha256,
+            key: "groups",
+            option: "10",
+          },
+        });
       const reject = async (patch: Record<string, unknown>, reason: RegExp) => {
         const result = await client.callTool({
           name: "run",
@@ -227,7 +253,17 @@ test("MCP rejects stale pins, invalid input and stale evidence without echoing t
       writeFileSync(file(report), "null");
       expect((await inspect()).quality).toEqual({ status: "unknown" });
       await reject({}, /matching build checks/);
+      expect(await remix()).toMatchObject({
+        isError: true,
+        content: [{ text: expect.stringMatching(/matching build checks/) }],
+      });
       copyFileSync(report, file(report));
+      const form = api + "manifests/volunteer-groups.json";
+      writeFileSync(file(form), readFileSync(form, "utf8") + "\n");
+      expect(await remix()).toMatchObject({
+        isError: true,
+        content: [{ text: expect.stringMatching(/pin mismatch/) }],
+      });
       writeFileSync(file(manifest), readFileSync(manifest, "utf8") + "\n");
       await reject({}, /pin mismatch/);
     },
@@ -508,4 +544,107 @@ test("task search is explicit and separates requested dimensions from unchanged 
     process.cwd(),
     "nonexistent",
   );
+});
+
+test("read-only MCP extends a reviewed dropdown for ten groups and a fresh recipient runs it offline", async ({
+  page,
+  context,
+}) => {
+  const site = process.env.COULDYA_URL ?? "/";
+  let hash = "";
+  await session(
+    false,
+    async (client) => {
+      const found = await client.callTool({
+        name: "search",
+        arguments: { query: "split into teams", mode: "task" },
+      });
+      const { functions } = found.structuredContent as {
+        functions: DiscoveryEntry[];
+      };
+      expect(functions).toHaveLength(1);
+      const [{ id, manifestSha256: pin }] = functions;
+      const inspected = (
+        await client.callTool({ name: "inspect", arguments: { id } })
+      ).structuredContent as DiscoveryEntry & {
+        remixTool: string;
+        input: { fields: { type: string; key: string }[] };
+      };
+      expect(inspected).toMatchObject({
+        remixTool: "add_choice",
+        quality: { status: "passed" },
+      });
+      const { key } = inspected.input.fields.find((f) => f.type === "choice")!;
+      const add = (patch: Record<string, unknown> = {}) =>
+        client.callTool({
+          name: inspected.remixTool,
+          arguments: { id, manifestSha256: pin, key, option: "10", ...patch },
+        });
+      for (const [patch, reason] of [
+        [{ manifestSha256: "0".repeat(64) }, /pin mismatch/],
+        [{ manifestSha256: undefined }, /manifestSha256/],
+        [{ id: "word-counter" }, /reviewed function/],
+        [{ key: "names", option: marker }, /choice field/],
+        [{ option: " 3 " }, /already available/],
+        [{ values: { names: marker } }, /Unexpected arguments/],
+        [{ option: marker + "\nX" }, /Cannot add/],
+      ] as const) {
+        const error = await add(patch);
+        expect(error.isError).toBe(true);
+        expect(JSON.stringify(error.content)).toMatch(reason);
+        expect(JSON.stringify(error)).not.toContain(marker);
+      }
+      const result = await add();
+      const data = result.structuredContent as {
+        url: string;
+        manifestSha256: string;
+      };
+      expect(data).toMatchObject({
+        parent: { id, manifestSha256: pin, credit: expect.any(String) },
+        added: { key, option: "10" },
+        listed: false,
+        status: "unexecuted",
+        quality: { status: "unknown" },
+        runEnabled: false,
+      });
+      const link = new URL(data.url);
+      expect(link.origin + link.pathname + link.search).toBe(
+        "https://alijasin.github.io/couldya/",
+      );
+      hash = link.hash;
+      const tool = parseFunction(hash);
+      expect(await manifestSha256(tool)).toBe(data.manifestSha256);
+      expect(data.manifestSha256).not.toBe(pin);
+      const original = JSON.parse(
+        readFileSync(api + "manifests/" + id + ".json", "utf8"),
+      );
+      original.recipe.fields
+        .find((f: { key: string }) => f.key === key)
+        .options.push("10");
+      expect(tool).toEqual(original);
+      expect(
+        (await client.callTool({ name: "inspect", arguments: { id } }))
+          .structuredContent,
+      ).toEqual(inspected);
+    },
+    process.cwd(),
+    "nonexistent",
+  );
+  await page.goto(site + hash);
+  const groups = page.getByLabel("Number of groups");
+  await expect(groups).toHaveValue("2");
+  await expect(
+    page.getByRole("button", { name: /Unlisted .* No build report/ }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Output", { exact: true })).toHaveCount(0);
+  await context.setOffline(true);
+  await groups.selectOption("10");
+  await page
+    .getByLabel(/Volunteer names/)
+    .fill("A\nB\nC\nD\nE\nF\nG\nH\nI\nJ\nK\nL");
+  await page.getByRole("button", { name: "Run function" }).click();
+  await expect(page.getByLabel("Output", { exact: true })).toHaveValue(
+    "Group 1: A, K\nGroup 2: B, L\nGroup 3: C\nGroup 4: D\nGroup 5: E\nGroup 6: F\nGroup 7: G\nGroup 8: H\nGroup 9: I\nGroup 10: J",
+  );
+  expect(new URL(page.url()).hash).toBe(hash);
 });

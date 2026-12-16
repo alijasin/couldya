@@ -8,7 +8,7 @@ import {
   maxText,
   schema,
 } from "@couldya/protocol";
-import { createFunction } from "@couldya/sdk/functions";
+import { createFunction, editChoice } from "@couldya/sdk/functions";
 import {
   manifestSha256,
   qualityForBuild,
@@ -119,6 +119,10 @@ function createServer(index, enabled) {
             (l) => l.id === id && l.manifestSha256 === entry.manifestSha256,
           ),
           example: tool.recipe.examples[0],
+          ...(checks &&
+            tool.recipe.fields.some(
+              (f) => f.type === "choice" && f.options.length < 16,
+            ) && { remixTool: "add_choice" }),
         }),
         runEnabled: enabled && entry.input.type === "text",
         ...(entry.input.type === "image" && { linkTool: "create_image_link" }),
@@ -168,6 +172,72 @@ function createServer(index, enabled) {
         manifestSha256: await manifestSha256(built.tool),
         status: "unexecuted",
         listed: false,
+      });
+    }),
+  );
+
+  server.registerTool(
+    "add_choice",
+    {
+      description:
+        "Extend a reviewed function's dropdown before creating a new function. Inspect first. Pass the original ID, manifestSha256, choice field key and one new public option (for example groups and 10 as strings). Never pass form entries. Returns an unlisted link containing the edited package. Code and examples stay unchanged. Have the recipient select and test the new option in their browser. No execution or upload.",
+      inputSchema: input({
+        id,
+        manifestSha256: pin,
+        key: z.string().min(1).max(32),
+        option: z.string().trim().min(1).max(64),
+      }),
+      annotations: readOnly,
+    },
+    guarded(async ({ id, manifestSha256: parentPin, key, option }) => {
+      const listing = index.listings.find((l) => l.id === id);
+      if (!listing || !index.functions.some((f) => f.id === id))
+        throw new LocalError(
+          "Inspect a reviewed function with a choice field first.",
+        );
+      const { tool, evidence } = await prepare(
+        { ...index, tools: index.functions },
+        id,
+        parentPin,
+      );
+      if (
+        listing.manifestSha256 !== parentPin ||
+        !(await qualityForBuild(tool, evidence, index))
+      )
+        throw new LocalError(
+          "No matching build checks. Rebuild and inspect again.",
+        );
+      const field = tool.recipe.fields.find((f) => f.key === key);
+      if (field?.type !== "choice")
+        throw new LocalError("Use a choice field key from inspect.");
+      if (field.options.includes(option))
+        throw new LocalError(
+          "Option already available. Use the original function.",
+        );
+      let built;
+      try {
+        built = editChoice(tool, key, option);
+      } catch {
+        throw new LocalError(
+          "Cannot add this option. Check printable characters, the 16-option limit and the 16 KB package limit.",
+        );
+      }
+      return json({
+        url: new URL(built.hash, "https://alijasin.github.io/couldya/").href,
+        manifestSha256: await manifestSha256(built.tool),
+        parent: {
+          id,
+          version: tool.version,
+          manifestSha256: parentPin,
+          credit: listing.credit,
+        },
+        added: { key, option },
+        listed: false,
+        status: "unexecuted",
+        quality: { status: "unknown" },
+        runEnabled: false,
+        nextStep:
+          "Select the added option in the browser and check its result. The original code and examples are unchanged.",
       });
     }),
   );
