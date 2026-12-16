@@ -118,6 +118,7 @@ test("fresh MCP client finds, inspects and runs shared text examples offline", a
     );
     for (const query of [
       "minify JSON",
+      "find duplicate JSON keys",
       "pretty print JSON",
       "reading time",
       "shared items",
@@ -720,6 +721,8 @@ test("MCP flags only exact script diagnostics and never echoes private invalid i
     });
     await minify('["' + marker + '",]', message, { message, syntax: "json" });
     await minify("  " + JSON.stringify(message), JSON.stringify(message));
+    const keys = await checked("duplicate-json-keys");
+    await keys('["' + marker + '",]', message, { message, syntax: "json" });
     const format = await checked("json-formatter");
     await format('["' + marker + '",]', message, { message, syntax: "json" });
     const csv = await checked("csv-to-json");

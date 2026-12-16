@@ -345,3 +345,29 @@ test("format JSON offline on a phone and recover from syntax and size diagnostic
     360,
   );
 });
+
+test("find duplicate JSON keys offline without revealing values in the report", async ({
+  page,
+  context,
+}) => {
+  await page.goto((process.env.COULDYA_URL ?? "/") + "#/catalog");
+  const search = page.getByRole("searchbox");
+  await expect(search).toBeVisible();
+  await context.setOffline(true);
+  await search.fill("find duplicate JSON keys");
+  await page.getByRole("link", { name: /Find duplicate JSON keys/ }).tap();
+  const input = page.getByLabel("Input text");
+  const output = page.getByLabel("Output");
+  const run = page.getByRole("button", { name: "Run utility" });
+  await input.fill('{"a":"synthetic",\n  "\\u0061":42}');
+  await run.tap();
+  await expect(output).toHaveValue('[{"first":"1:2","repeat":"2:3"}]');
+  await input.fill('{"a":"synthetic",}');
+  await expect(output).toHaveCount(0);
+  await run.tap();
+  await expect(page.getByRole("alert")).toContainText("Invalid JSON");
+  await expect(page.getByRole("alert")).not.toContainText("synthetic");
+  await input.fill('[{"a":1},{"a":2}]');
+  await run.tap();
+  await expect(output).toHaveValue("[]");
+});

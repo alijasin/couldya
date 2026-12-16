@@ -70,6 +70,12 @@ Paste comma-separated text into [CSV to JSON](https://alijasin.github.io/couldya
 
 The [converter](registry/csv-to-json.couldya.json) accepts quoted commas, multiline cells and doubled quotes. Each row needs the same number of cells. Include the final comma if the last cell is empty. The limit is 10,000 cells, including headers.
 
+## Find duplicate JSON keys
+
+Paste the original text into [Find duplicate JSON keys](https://alijasin.github.io/couldya/tools/duplicate-json-keys/) before importing it. Many parsers keep only the last value for a name. For `{"id":1,"id":2}`, the report is `[{"first":"1:2","repeat":"1:9"}]`. Read each position as line and column, starting at one on the opening quote. The report omits names and values.
+
+The tool compares decoded keys inside each object, so `"a"` and `"\u0061"` match. Separate objects can reuse names. An empty array means no duplicates. The limit is 3,000 keys across the document.
+
 ## Format JSON for review
 
 Paste one JSON value into [JSON formatter](https://alijasin.github.io/couldya/tools/json-formatter/). It uses two spaces per level and keeps empty arrays and objects compact. Repeated keys remain visible, and numbers such as `1.20e+03` and `9007199254740993` keep their original spelling. Formatting changes only whitespace outside strings. If indentation would push the result above 200,000 UTF-16 code units, the tool reports the limit and returns no partial output.

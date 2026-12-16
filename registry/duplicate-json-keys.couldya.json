@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "duplicate-json-keys",
+  "name": "Find duplicate JSON keys",
+  "version": "1.0.0",
+  "description": "Detect repeated property names within each object. Return first and repeat positions (line:column) without names or values, or [] if none. Up to 3,000 keys.",
+  "permissions": [],
+  "recipe": {
+    "kind": "script",
+    "diagnostics": [
+      {
+        "text": "Invalid JSON. Enter one complete JSON value.",
+        "syntax": "json"
+      },
+      {
+        "text": "Too many object keys. Use at most 3,000 keys."
+      }
+    ],
+    "source": "// Validate the full document, then inspect the original spelling before keys collapse.\ntry {\n  JSON.parse(text);\n} catch (error) {\n  if (!(error instanceof SyntaxError)) throw error;\n  return 'Invalid JSON. Enter one complete JSON value.';\n}\n\nconst scopes = [];\nconst matches = [];\nlet line = 1;\nlet lineStart = 0;\nlet keys = 0;\nfor (let i = 0; i < text.length; i++) {\n  const ch = text[i];\n  if (ch === '\\r' || ch === '\\n') {\n    if (ch === '\\r' && text[i + 1] === '\\n') i++;\n    line++;\n    lineStart = i + 1;\n  } else if (ch === '{') {\n    scopes.push(new Map());\n  } else if (ch === '}') {\n    scopes.pop();\n  } else if (ch === '\"') {\n    const start = i;\n    while (++i < text.length) {\n      if (text[i] === '\\\\') i++;\n      else if (text[i] === '\"') break;\n    }\n    let next = i + 1;\n    while (next < text.length && ' \\t\\r\\n'.includes(text[next])) next++;\n    if (text[next] !== ':') continue;\n    // At most 2,999 reports with two short coordinates each.\n    if (++keys > 3000) return 'Too many object keys. Use at most 3,000 keys.';\n    const name = JSON.parse(text.slice(start, i + 1));\n    const seen = scopes[scopes.length - 1];\n    const position = line + ':' + (start - lineStart + 1);\n    if (seen.has(name)) matches.push({ first: seen.get(name), repeat: position });\n    else seen.set(name, position);\n  }\n}\nreturn JSON.stringify(matches);"
+  }
+}

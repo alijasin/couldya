@@ -157,6 +157,63 @@ export const fixtures = {
       expected: "Report too large. Use shorter entries or fewer lines.",
     },
   ],
+  "duplicate-json-keys": [
+    {
+      name: "Reports both positions without keys or values",
+      ...examples["duplicate-json-keys"],
+    },
+    {
+      name: "Compares decoded names across mixed line endings",
+      text: '{\r\n  "a" \n :1,\r\t"\\u0061":2}',
+      expected: '[{"first":"2:3","repeat":"4:2"}]',
+    },
+    {
+      name: "Keeps nested and sibling objects separate",
+      text: '{"x":{"x":1},"z":[{"x":1},{"x":0}]}',
+      expected: "[]",
+    },
+    {
+      name: "Restores the parent after a nested repeat",
+      text: '{"a":{\n"x":1,"x":2},\n"a":3}',
+      expected:
+        '[{"first":"2:1","repeat":"2:7"},{"first":"1:2","repeat":"3:1"}]',
+    },
+    {
+      name: "Links every repeat to the first empty name",
+      text: '{"":1,"":2,"":3}',
+      expected:
+        '[{"first":"1:2","repeat":"1:7"},{"first":"1:2","repeat":"1:12"}]',
+    },
+    {
+      name: "Skips quoted punctuation and respects case",
+      text: '{"A":"} \\"a\\":2 {","a":0}',
+      expected: "[]",
+    },
+    {
+      name: "Counts UTF-16 columns and ordinary prototype names",
+      text: '{"__proto__":"😀","__proto__":2}',
+      expected: '[{"first":"1:2","repeat":"1:19"}]',
+    },
+    { name: "Accepts one scalar", text: "true", expected: "[]" },
+    {
+      name: "Rejects malformed input before reporting",
+      text: '{"a":1,"a":2,}',
+      expected: invalidJSON,
+    },
+    {
+      name: "Accepts exactly 3,000 keys",
+      text:
+        "{" +
+        Array.from({ length: 3000 }, (_, i) => '"' + i + '":1').join(",") +
+        "}",
+      expected: "[]",
+    },
+    {
+      name: "Rejects excess keys without a partial report",
+      text: "{" + '"a":0,'.repeat(3000) + '"a":1}',
+      expected: "Too many object keys. Use at most 3,000 keys.",
+    },
+  ],
   "json-formatter": [
     {
       name: "Public order with nested items and a large ID",
